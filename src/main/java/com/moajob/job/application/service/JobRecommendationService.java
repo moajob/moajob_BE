@@ -3,11 +3,13 @@ package com.moajob.job.application.service;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
+import com.moajob.interest.application.port.in.FindSavedJobIdsUseCase;
 import com.moajob.job.application.port.in.GetRecommendationsUseCase;
 import com.moajob.job.domain.RecommendedJob;
 import com.moajob.user.application.port.in.GetAiProfileUseCase;
 import java.time.Clock;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,11 +17,14 @@ public class JobRecommendationService implements GetRecommendationsUseCase {
 
     private final GetAiProfileUseCase getAiProfileUseCase;
     private final AiServerPort aiServerPort;
+    private final FindSavedJobIdsUseCase findSavedJobIdsUseCase;
     private final Clock clock;
 
-    public JobRecommendationService(GetAiProfileUseCase getAiProfileUseCase, AiServerPort aiServerPort, Clock clock) {
+    public JobRecommendationService(GetAiProfileUseCase getAiProfileUseCase, AiServerPort aiServerPort,
+                                    FindSavedJobIdsUseCase findSavedJobIdsUseCase, Clock clock) {
         this.getAiProfileUseCase = getAiProfileUseCase;
         this.aiServerPort = aiServerPort;
+        this.findSavedJobIdsUseCase = findSavedJobIdsUseCase;
         this.clock = clock;
     }
 
@@ -32,7 +37,8 @@ public class JobRecommendationService implements GetRecommendationsUseCase {
         AiProfile profile = getAiProfileUseCase.getAiProfile(userId);
         AiRecommendation result = aiServerPort.recommend(profile, limit);
         List<RecommendedJob> jobs = result.jobs().stream().map(JobRecommendationService::toDomain).toList();
-        return new Recommendations(clock.instant(), jobs);
+        Set<String> saved = findSavedJobIdsUseCase.findSavedJobIds(userId, jobs.stream().map(RecommendedJob::id).toList());
+        return new Recommendations(clock.instant(), jobs, saved);
     }
 
     private static RecommendedJob toDomain(AiRecommendation.Job job) {

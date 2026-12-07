@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
+import com.moajob.interest.application.port.in.FindSavedJobIdsUseCase;
 import com.moajob.job.application.port.in.GetRecommendationsUseCase.Recommendations;
 import com.moajob.job.domain.RecommendedJob;
 import com.moajob.user.application.port.in.GetAiProfileUseCase;
@@ -19,6 +20,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class JobRecommendationServiceTest {
@@ -28,8 +30,11 @@ class JobRecommendationServiceTest {
     private final AiProfile profile = new AiProfile("환희", List.of("Java"), 0, List.of(), List.of(), List.of());
     private final GetAiProfileUseCase profiles = userId -> profile;
     private final AiServerPort ai = mock(AiServerPort.class);
+    // 회원 1이 jumpit#1만 저장해 둔 상태. 넘어온 공고 id 중 저장한 것만 돌려준다.
+    private final FindSavedJobIdsUseCase savedJobs = (userId, jobIds) ->
+            userId == 1L && jobIds.contains("jumpit#1") ? Set.of("jumpit#1") : Set.of();
     private final JobRecommendationService service =
-            new JobRecommendationService(profiles, ai, Clock.fixed(NOW, ZoneOffset.UTC));
+            new JobRecommendationService(profiles, ai, savedJobs, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void sends_member_profile_and_maps_ai_jobs_to_domain() {
@@ -51,6 +56,7 @@ class JobRecommendationServiceTest {
         assertThat(second.deadline()).isNull();
         assertThat(second.sourceUrl()).isNull();
         assertThat(second.matchedSkills()).isEmpty();
+        assertThat(result.savedJobIds()).containsExactly("jumpit#1");
     }
 
     @Test

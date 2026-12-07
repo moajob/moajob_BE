@@ -36,7 +36,9 @@ class JobController {
     record RecommendationResponse(Instant baseDate, List<JobResponse> jobs) {
 
         static RecommendationResponse from(Recommendations r) {
-            return new RecommendationResponse(r.baseDate(), r.jobs().stream().map(JobResponse::from).toList());
+            return new RecommendationResponse(r.baseDate(), r.jobs().stream()
+                    .map(j -> JobResponse.from(j, r.savedJobIds().contains(j.id())))
+                    .toList());
         }
     }
 
@@ -52,12 +54,13 @@ class JobController {
             Instant deadline,
             String source,
             String sourceUrl,
-            boolean wishCompany) {
+            boolean wishCompany,
+            boolean saved) {
 
-        static JobResponse from(RecommendedJob j) {
+        static JobResponse from(RecommendedJob j, boolean saved) {
             return new JobResponse(j.id(), j.company(), j.title(), j.fitScore(), j.matchedSkills(),
                     j.missingSkills(), j.location(), j.career(), j.deadline(), j.source(), j.sourceUrl(),
-                    j.wishCompany());
+                    j.wishCompany(), saved);
         }
     }
 }

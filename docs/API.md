@@ -137,7 +137,8 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
       "deadline": "2026-12-14T10:09:16Z",
       "source": "점핏",
       "sourceUrl": "https://jumpit.example/55644284",
-      "wishCompany": true
+      "wishCompany": true,
+      "saved": false
     }
   ]
 }
@@ -152,8 +153,8 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 | `source` | 출처 표시 이름(예: `점핏`, `쿠팡 채용페이지`) |
 | `sourceUrl` | 원문 주소. 링크로 열 수 없는 값이면 `null` |
 | `wishCompany` | 희망 기업 공고면 `true` |
+| `saved` | 내가 관심 공고로 저장했으면 `true` |
 
-- FE `JobDto`의 `saved`(관심 공고 여부)는 F-08을 만들 때 추가한다. 지금은 내려가지 않는다.
 - 적합도는 내 프로필(`/api/users/me/profile`) 기준이다. 프로필이 비어 있으면 낮게 나온다.
 
 에러: `400 INVALID_REQUEST`(limit 범위·형식), `401 UNAUTHORIZED`, `502 AI_SERVER_ERROR`
@@ -243,3 +244,47 @@ fetch("/api/resumes/me", { method: "PUT", body: form, headers: { Authorization: 
 ### 이력서 수정 기록 상세 `GET /api/resumes/tailorings/{id}`
 
 인증 필요. 응답은 수정 요청의 응답과 같다. 없거나 **다른 사람의 기록이면 `404 NOT_FOUND`**(있는지도 알려 주지 않는다).
+
+## F-08 관심 공고
+
+인증 필요. 회원당 공고 하나에 한 건이라 **공고 id로 다룬다**(추천 응답의 `id`).
+공고 id에 `#`이 들어 있으므로 경로에 넣을 때 반드시 `encodeURIComponent(jobId)`를 쓴다. 예: `jumpit#55644284` → `/api/interests/jumpit%2355644284`
+
+상태(`status`): `INTERESTED`(관심) → `PREPARING`(준비 중) → `APPLIED`(지원 완료). 잘못 눌렀을 때를 위해 어느 상태로든 바꿀 수 있다.
+
+### 저장 `PUT /api/interests/{jobId}`
+
+본문 없음. 새로 저장하면 `201 Created`, 이미 저장돼 있으면 `200 OK`(두 번 눌러도 결과가 같다). 처음 상태는 `INTERESTED`.
+
+```json
+{
+  "jobId": "jumpit#55644284", "title": "백엔드 개발자", "company": "당근", "location": "서울", "career": "신입",
+  "deadline": "2026-12-20", "source": "점핏", "sourceUrl": "https://jumpit.example/55644284",
+  "status": "INTERESTED", "savedAt": "2026-12-07T10:41:25Z", "statusChangedAt": "2026-12-07T10:41:25Z"
+}
+```
+
+- 공고 정보는 저장할 때의 값이다(목록을 볼 때마다 다시 읽지 않는다).
+- `deadline`은 **날짜**(`YYYY-MM-DD`, 한국 날짜 기준)이고 `null`이면 상시 채용이다. 추천 응답의 `deadline`(UTC 시각)과 형식이 다르다.
+
+에러: `401`, `404 NOT_FOUND`(없는 공고), `502 AI_SERVER_ERROR`
+
+### 삭제 `DELETE /api/interests/{jobId}`
+
+`204 No Content`. 저장하지 않은 공고여도 `204`.
+
+### 상태 변경 `PATCH /api/interests/{jobId}`
+
+```json
+{ "status": "APPLIED" }
+```
+
+응답은 저장 응답과 같은 모양. 에러: `400`(없는 상태 값), `401`, `404`(저장하지 않은 공고)
+
+### 목록 `GET /api/interests?status=PREPARING&page=0&size=20`
+
+최근 저장순. `status`를 빼면 전체. `size`는 1~100.
+
+```json
+{ "items": [ /* 저장 응답과 같은 모양 */ ], "page": 0, "size": 20, "totalElements": 1 }
+```

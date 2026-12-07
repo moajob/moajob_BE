@@ -19,6 +19,7 @@ import com.moajob.job.application.port.in.GetRecommendationsUseCase.Recommendati
 import com.moajob.job.domain.RecommendedJob;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -43,7 +44,7 @@ class JobControllerTest {
         RecommendedJob job = new RecommendedJob("jumpit#1", "백엔드 개발자", "당근", "서울", "신입",
                 Instant.parse("2026-12-20T14:59:59Z"), "점핏", "https://jumpit.example/1", 85,
                 List.of("Java"), List.of("Kotlin"), true);
-        given(useCase.getRecommendations(7L, 20)).willReturn(new Recommendations(BASE, List.of(job)));
+        given(useCase.getRecommendations(7L, 20)).willReturn(new Recommendations(BASE, List.of(job), Set.of("jumpit#1")));
 
         mockMvc.perform(get("/api/jobs/recommendations").with(jwt().jwt(j -> j.subject("7"))))
                 .andExpect(status().isOk())
@@ -54,18 +55,20 @@ class JobControllerTest {
                 .andExpect(jsonPath("$.jobs[0].deadline").value("2026-12-20T14:59:59Z"))
                 .andExpect(jsonPath("$.jobs[0].sourceUrl").value("https://jumpit.example/1"))
                 .andExpect(jsonPath("$.jobs[0].matchedSkills[0]").value("Java"))
-                .andExpect(jsonPath("$.jobs[0].wishCompany").value(true));
+                .andExpect(jsonPath("$.jobs[0].wishCompany").value(true))
+                .andExpect(jsonPath("$.jobs[0].saved").value(true));
     }
 
     @Test
     void always_open_job_has_null_deadline() throws Exception {
         RecommendedJob job = new RecommendedJob("gh#x#1", "t", "c", null, null, null, "s", null, 50,
                 List.of(), List.of(), false);
-        given(useCase.getRecommendations(7L, 5)).willReturn(new Recommendations(BASE, List.of(job)));
+        given(useCase.getRecommendations(7L, 5)).willReturn(new Recommendations(BASE, List.of(job), Set.of()));
 
         mockMvc.perform(get("/api/jobs/recommendations?limit=5").with(jwt().jwt(j -> j.subject("7"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.jobs[0].deadline").isEmpty());
+                .andExpect(jsonPath("$.jobs[0].deadline").isEmpty())
+                .andExpect(jsonPath("$.jobs[0].saved").value(false));
     }
 
     @Test
