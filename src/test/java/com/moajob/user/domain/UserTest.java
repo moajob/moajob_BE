@@ -26,8 +26,19 @@ class UserTest {
     }
 
     @Test
+    void new_user_starts_with_empty_profile_and_can_change_it() {
+        User user = User.create("환희", "hash", now);
+        assertThat(user.profile()).isEqualTo(Profile.empty());
+
+        Profile profile = new Profile(java.util.List.of("Java"), 1, java.util.List.of("백엔드"), java.util.List.of("서울"));
+        user.changeProfile(profile);
+
+        assertThat(user.profile()).isEqualTo(profile);
+    }
+
+    @Test
     void restored_user_requires_id() {
-        assertThatThrownBy(() -> User.restore(null, "환희", "hash", now))
+        assertThatThrownBy(() -> User.restore(null, "환희", "hash", now, Profile.empty()))
                 .isInstanceOf(NullPointerException.class);
     }
 }

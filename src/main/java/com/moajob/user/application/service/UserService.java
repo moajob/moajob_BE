@@ -6,18 +6,21 @@ import com.moajob.global.error.ErrorCode;
 import com.moajob.user.application.port.in.GetAiProfileUseCase;
 import com.moajob.user.application.port.in.GetMyInfoUseCase;
 import com.moajob.user.application.port.in.LogInUseCase;
+import com.moajob.user.application.port.in.MyProfileUseCase;
 import com.moajob.user.application.port.in.SignUpUseCase;
 import com.moajob.user.application.port.out.AccessTokenPort;
 import com.moajob.user.application.port.out.AccessTokenPort.IssuedToken;
 import com.moajob.user.application.port.out.PasswordHashPort;
 import com.moajob.user.application.port.out.UserRepositoryPort;
+import com.moajob.user.domain.Profile;
 import com.moajob.user.domain.User;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserService implements SignUpUseCase, LogInUseCase, GetMyInfoUseCase, GetAiProfileUseCase {
+public class UserService
+        implements SignUpUseCase, LogInUseCase, GetMyInfoUseCase, GetAiProfileUseCase, MyProfileUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordHashPort passwordHashPort;
@@ -67,6 +70,20 @@ public class UserService implements SignUpUseCase, LogInUseCase, GetMyInfoUseCas
     @Transactional(readOnly = true)
     public AiProfile getAiProfile(Long userId) {
         return AiProfileMapper.toAiProfile(findUser(userId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Profile getMyProfile(Long userId) {
+        return findUser(userId).profile();
+    }
+
+    @Override
+    @Transactional
+    public Profile updateMyProfile(Long userId, Profile profile) {
+        User user = findUser(userId);
+        user.changeProfile(profile);
+        return userRepositoryPort.save(user).profile();
     }
 
     private User findUser(Long userId) {

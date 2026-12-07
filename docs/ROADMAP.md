@@ -18,13 +18,14 @@
 - [ ] 공통 응답·에러 규약을 FE와 맞춰 `docs/API.md` 작성 (초안 작성, FE 확인 전)
 
 ## 2. F-01 회원·내 정보 (user)
-- [ ] 도메인: User, Profile(기술 스택, 경력 연수, 희망 직무·지역·고용 형태, 학력, 프로젝트, 포트폴리오 링크)
-- [ ] 회원가입·로그인·내 프로필 조회·수정 API
+- [x] 도메인: User, Profile(기술 스택, 경력 연수, 희망 직무, 희망 지역)
+- [ ] Profile 나머지(고용 형태, 학력, 프로젝트, 포트폴리오 링크): 쓰는 기능이 생길 때 추가
+- [x] 회원가입·로그인·내 프로필 조회·수정 API
 - [ ] 이력서 파일 업로드 → `AiServerPort.extractText` → 텍스트 저장
-- [ ] Profile → `AiProfile` 매퍼
+- [x] Profile → `AiProfile` 매퍼 (희망 기업은 F-07 후)
 
 ## 3. F-03, F-02 공고 (job)
-- [x] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출 (프로필은 닉네임만, 프로필 기능 후 자동 반영)
+- [x] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출 
 - [ ] 공고 상세 조회 (AI의 `GET /jobs/{id}` 중계 또는 DynamoDB 직접 읽기 — 팀 결정 필요)
 
 ## 4. F-04 이력서 수정 (resume)

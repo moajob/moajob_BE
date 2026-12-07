@@ -14,7 +14,9 @@ import com.moajob.user.application.port.in.SignUpUseCase.SignUpResult;
 import com.moajob.user.application.port.out.AccessTokenPort;
 import com.moajob.user.application.port.out.PasswordHashPort;
 import com.moajob.user.application.port.out.UserRepositoryPort;
+import com.moajob.user.domain.Profile;
 import com.moajob.user.domain.User;
+import java.util.List;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -116,6 +118,21 @@ class UserServiceTest {
         assertThat(profile.wishCompanies()).isEmpty();
     }
 
+    @Test
+    void updated_profile_is_returned_and_sent_to_ai() {
+        Long id = service.signUp(new SignUpCommand("환희", "password1!")).userId();
+        Profile profile = new Profile(List.of("Java", "Spring"), 2, List.of("백엔드"), List.of("서울"));
+
+        assertThat(service.updateMyProfile(id, profile)).isEqualTo(profile);
+
+        assertThat(service.getMyProfile(id)).isEqualTo(profile);
+        AiProfile ai = service.getAiProfile(id);
+        assertThat(ai.skills()).containsExactly("Java", "Spring");
+        assertThat(ai.years()).isEqualTo(2);
+        assertThat(ai.desiredRoles()).containsExactly("백엔드");
+        assertThat(ai.locations()).containsExactly("서울");
+    }
+
     private static class FakeUserRepository implements UserRepositoryPort {
 
         private final Map<Long, User> store = new HashMap<>();
@@ -138,7 +155,11 @@ class UserServiceTest {
 
         @Override
         public User save(User user) {
-            User saved = User.restore(++sequence, user.nickname(), user.passwordHash(), user.createdAt());
+            if (user.id() != null) {
+                store.put(user.id(), user);
+                return user;
+            }
+            User saved = User.restore(++sequence, user.nickname(), user.passwordHash(), user.createdAt(), user.profile());
             store.put(saved.id(), saved);
             return saved;
         }

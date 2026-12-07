@@ -32,6 +32,28 @@ class UserPersistenceAdapterTest {
         assertThat(adapter.existsByNickname("없는사람")).isFalse();
     }
 
+    @Autowired
+    org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager em;
+
+    @Autowired
+    UserJpaRepository jpaRepository;
+
+    @Test
+    void profile_update_changes_the_same_row_and_survives_reload() {
+        User saved = adapter.save(User.create("환희", "hash", NOW));
+        assertThat(saved.profile()).isEqualTo(com.moajob.user.domain.Profile.empty());
+
+        com.moajob.user.domain.Profile profile = new com.moajob.user.domain.Profile(
+                java.util.List.of("Java", "Spring Boot"), 3, java.util.List.of("백엔드"), java.util.List.of("서울", "경기"));
+        saved.changeProfile(profile);
+        adapter.save(saved);
+        em.flush();
+        em.clear(); // 1차 캐시를 비워 실제 DB에서 다시 읽게 한다
+
+        assertThat(jpaRepository.count()).isEqualTo(1);
+        assertThat(adapter.findById(saved.id()).orElseThrow().profile()).isEqualTo(profile);
+    }
+
     @Test
     void unique_constraint_violation_becomes_duplicate_nickname() {
         adapter.save(User.create("환희", "hash", NOW));

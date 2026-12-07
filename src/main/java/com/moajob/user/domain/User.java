@@ -13,22 +13,28 @@ public class User {
     private final String nickname;
     private final String passwordHash;
     private final Instant createdAt;
+    private Profile profile;
 
-    private User(Long id, String nickname, String passwordHash, Instant createdAt) {
+    private User(Long id, String nickname, String passwordHash, Instant createdAt, Profile profile) {
         this.id = id;
         this.nickname = requireText(nickname, "nickname");
         this.passwordHash = requireText(passwordHash, "passwordHash");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
+        this.profile = profile == null ? Profile.empty() : profile;
     }
 
-    /** 새 회원. 아직 저장 전이라 id가 없다. */
+    /** 새 회원. 아직 저장 전이라 id가 없고 프로필은 비어 있다. */
     public static User create(String nickname, String passwordHash, Instant now) {
-        return new User(null, nickname, passwordHash, now);
+        return new User(null, nickname, passwordHash, now, Profile.empty());
     }
 
     /** 저장소에서 읽어 온 회원을 다시 만든다. 어댑터만 쓴다. */
-    public static User restore(Long id, String nickname, String passwordHash, Instant createdAt) {
-        return new User(Objects.requireNonNull(id, "id"), nickname, passwordHash, createdAt);
+    public static User restore(Long id, String nickname, String passwordHash, Instant createdAt, Profile profile) {
+        return new User(Objects.requireNonNull(id, "id"), nickname, passwordHash, createdAt, profile);
+    }
+
+    public void changeProfile(Profile newProfile) {
+        this.profile = Objects.requireNonNull(newProfile, "profile");
     }
 
     private static String requireText(String value, String name) {
@@ -52,5 +58,9 @@ public class User {
 
     public Instant createdAt() {
         return createdAt;
+    }
+
+    public Profile profile() {
+        return profile;
     }
 }

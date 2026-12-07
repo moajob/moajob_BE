@@ -85,6 +85,27 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 
 에러: `401 UNAUTHORIZED`, `404 NOT_FOUND`(토큰은 유효하지만 회원이 없어진 경우)
 
+### 내 프로필 `GET /api/users/me/profile`, `PUT /api/users/me/profile`
+
+인증 필요. 맞춤 공고 추천(F-03)과 이력서 수정(F-04)에 쓰인다. 요청과 응답이 같은 모양이다.
+`PUT`은 통째로 바꾼다. 네 필드를 모두 보내야 하고, 빈 목록은 빈 대로 저장된다. 처음 가입하면 모두 비어 있다.
+
+```json
+{ "skills": ["Java", "Spring Boot"], "years": 1, "desiredRoles": ["백엔드"], "locations": ["서울", "경기"] }
+```
+
+| 필드 | 규칙 |
+|---|---|
+| `skills` | 기술 스택. 최대 30개, 항목당 1~50자 |
+| `years` | 경력 연수 0~50. 신입은 0 |
+| `desiredRoles` | 희망 직무. 최대 30개, 항목당 1~50자 |
+| `locations` | 희망 지역. 최대 30개, 항목당 1~50자 |
+
+- 서버가 앞뒤 공백을 지우고, 대소문자만 다른 중복(`"java"`, `"Java"`)은 처음 것 하나만 남긴다. 응답에 정리된 값이 온다.
+- 기술 표기가 달라도(`react`, `리액트`) AI가 맞춰 비교하므로 FE에서 표기를 통일할 필요는 없다.
+
+에러: `400 INVALID_REQUEST`, `401 UNAUTHORIZED`
+
 ## F-03 공고
 
 ### 맞춤 공고 추천 `GET /api/jobs/recommendations`
@@ -133,6 +154,6 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 | `wishCompany` | 희망 기업 공고면 `true` |
 
 - FE `JobDto`의 `saved`(관심 공고 여부)는 F-08을 만들 때 추가한다. 지금은 내려가지 않는다.
-- 프로필(기술 스택 등)이 아직 없어 적합도가 낮게 나온다. 프로필 기능을 만들면 응답 모양은 그대로이고 값만 정확해진다.
+- 적합도는 내 프로필(`/api/users/me/profile`) 기준이다. 프로필이 비어 있으면 낮게 나온다.
 
 에러: `400 INVALID_REQUEST`(limit 범위·형식), `401 UNAUTHORIZED`, `502 AI_SERVER_ERROR`
