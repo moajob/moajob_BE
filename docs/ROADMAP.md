@@ -53,12 +53,14 @@
 - [x] 알림 설정(메일 주소, 켜기/끄기, D-n 변경) API
 - [ ] 메일 주소 소유 확인(인증 메일). 지금은 형식만 본다
 - [ ] 메일 안 FE 링크 경로(`/resumes/tailor?jobId=`, `/settings/notifications`) FE와 확인
-- [ ] 운영 SMTP 정하기(Gmail 앱 비밀번호 / AWS SES 등) 후 환경변수 설정
+- [x] 운영 메일: AWS SES(서울 리전) SMTP로 결정(2026-12-07). 설정 방법은 `docs/SES.md`
+- [ ] SES 도메인 인증·SMTP 계정·프로덕션 액세스 요청 후 EC2 환경변수 설정 (`docs/SES.md` 1~5단계)
 
 ## 9. 배포
 - [ ] BE Dockerfile, EC2 배포 (AI 서버와 같은 EC2, 8000번 포트는 열지 않음)
 - [ ] EC2 IAM 역할: DynamoDB `moajob-jobs` 읽기
 - [ ] ALB를 쓰면 유휴 제한 시간 120초 이상
+- [ ] nginx `client_max_body_size 10m`(기본 1MB라 이력서 업로드가 nginx에서 413으로 막힌다), `proxy_read_timeout 130s` 이상
 
 ## 미정 (환희가 결정, 임의로 정하지 않기)
 - 운영 DB 종류

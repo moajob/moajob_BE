@@ -17,6 +17,8 @@ spring:
       # 실제 메일 서버(Gmail·SES 등)는 인증·암호화가 필요하다. 로컬 테스트용 SMTP에서만 false로 끈다.
       mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
       mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+      # 서버가 STARTTLS를 지원하지 않으면 암호화 없이 보내지 말고 실패하게 한다(SMTP 비밀번호가 평문으로 나가지 않게).
+      mail.smtp.starttls.required: ${MAIL_SMTP_STARTTLS:true}
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
