@@ -60,7 +60,8 @@ class ResumeController {
 
     record TailorRequest(
             @NotBlank @Size(max = 200) String jobId,
-            @NotBlank @Size(max = TailorResumeUseCase.MAX_RESUME_LENGTH) String resumeText) {
+            // 비우면 저장된 내 이력서를 쓴다.
+            @Size(max = TailorResumeUseCase.MAX_RESUME_LENGTH) String resumeText) {
     }
 
     /** 상세(본인만). unverifiedSkills가 비어 있지 않으면 FE가 경고를 띄운다. */

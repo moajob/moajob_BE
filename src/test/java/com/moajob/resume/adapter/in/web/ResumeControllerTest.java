@@ -63,10 +63,9 @@ class ResumeControllerTest {
     }
 
     @Test
-    void blank_or_too_long_resume_is_400() throws Exception {
+    void missing_job_or_too_long_resume_is_400() throws Exception {
         String tooLong = "a".repeat(TailorResumeUseCase.MAX_RESUME_LENGTH + 1);
         for (String body : new String[]{
-                "{\"jobId\":\"jumpit#1\",\"resumeText\":\"  \"}",
                 "{\"jobId\":\"\",\"resumeText\":\"이력서\"}",
                 "{\"jobId\":\"jumpit#1\",\"resumeText\":\"" + tooLong + "\"}"}) {
             mockMvc.perform(post("/api/resumes/tailorings").with(jwt().jwt(j -> j.subject("7")))
@@ -74,6 +73,15 @@ class ResumeControllerTest {
                     .andExpect(status().isBadRequest());
         }
         verify(tailorUseCase, never()).tailor(anyLong(), any(), any());
+    }
+
+    @Test
+    void resume_text_can_be_omitted_to_use_stored_resume() throws Exception {
+        given(tailorUseCase.tailor(7L, "jumpit#1", null)).willReturn(RESULT);
+
+        mockMvc.perform(post("/api/resumes/tailorings").with(jwt().jwt(j -> j.subject("7")))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"jobId\":\"jumpit#1\"}"))
+                .andExpect(status().isCreated());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.moajob.ai.adapter.out;
 
+import com.moajob.ai.application.port.out.AiExtractedText;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
@@ -97,7 +98,7 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     @Override
-    public String extractText(String filename, byte[] content) {
+    public AiExtractedText extractText(String filename, byte[] content) {
         MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
         form.add("file", new ByteArrayResource(content) {
             @Override
@@ -105,14 +106,36 @@ public class AiServerHttpAdapter implements AiServerPort {
                 return filename;
             }
         });
-        Map<String, Object> res = call(() -> client.post()
-                .uri("/ai/extract-text")
-                .contentType(MediaType.MULTIPART_FORM_DATA)
-                .body(form)
-                .retrieve()
-                .body(MAP));
-        Object text = res == null ? null : res.get("text");
-        return text == null ? "" : text.toString();
+        try {
+            AiExtractedText res = client.post()
+                    .uri("/ai/extract-text")
+                    .contentType(MediaType.MULTIPART_FORM_DATA)
+                    .body(form)
+                    .retrieve()
+                    .body(AiExtractedText.class);
+            if (res == null) {
+                throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
+            }
+            return res;
+        } catch (HttpClientErrorException.BadRequest e) {
+            throw new BusinessException(ErrorCode.INVALID_REQUEST, aiErrorMessage(e), e);
+        } catch (RestClientException e) {
+            throw toBusinessException(e);
+        }
+    }
+
+    /** AI의 {"error": "..."}에서 문구만 꺼낸다. 모양이 다르면 일반 문구를 쓴다. */
+    private static String aiErrorMessage(HttpClientErrorException e) {
+        try {
+            Map<?, ?> body = e.getResponseBodyAs(Map.class);
+            Object error = body == null ? null : body.get("error");
+            if (error != null && !error.toString().isBlank()) {
+                return error.toString();
+            }
+        } catch (RuntimeException ignored) {
+            // 본문이 JSON이 아니면 아래 일반 문구로 넘어간다.
+        }
+        return "파일에서 글을 읽을 수 없습니다.";
     }
 
     private Map<String, Object> post(String path, Object body) {

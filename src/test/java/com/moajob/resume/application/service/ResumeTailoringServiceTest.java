@@ -14,7 +14,9 @@ import com.moajob.ai.application.port.out.AiTailoredResume;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import com.moajob.resume.application.port.in.ResumeTailoringQueryUseCase.TailoringPage;
+import com.moajob.resume.application.port.out.MyResumeRepositoryPort;
 import com.moajob.resume.application.port.out.ResumeTailoringRepositoryPort;
+import com.moajob.resume.domain.MyResume;
 import com.moajob.resume.domain.ResumeTailoring;
 import java.time.Clock;
 import java.time.Instant;
@@ -34,8 +36,9 @@ class ResumeTailoringServiceTest {
     private final AiProfile profile = new AiProfile("환희", List.of("Java"), 1, List.of(), List.of(), List.of());
     private final AiServerPort ai = mock(AiServerPort.class);
     private final FakeRepository repository = new FakeRepository();
-    private final ResumeTailoringService service =
-            new ResumeTailoringService(userId -> profile, ai, repository, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final MyResumeRepositoryPort myResumes = mock(MyResumeRepositoryPort.class);
+    private final ResumeTailoringService service = new ResumeTailoringService(userId -> profile, ai, repository,
+            myResumes, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void tailors_with_job_and_profile_and_stores_result_with_unverified_skills_untouched() {
@@ -53,6 +56,27 @@ class ResumeTailoringServiceTest {
         assertThat(saved.changes().get(0).after()).isEqualTo("수정문");
         assertThat(saved.unverifiedSkills()).containsExactly("Kafka");
         assertThat(saved.createdAt()).isEqualTo(NOW);
+    }
+
+    @Test
+    void without_resume_text_uses_my_stored_resume() {
+        given(myResumes.findByUserId(1L)).willReturn(Optional.of(new MyResume(1L, "a.pdf", "저장된 이력서", false, NOW)));
+        given(ai.getJob("jumpit#1")).willReturn(Optional.of(JOB));
+        given(ai.tailorResume(JOB, profile, "저장된 이력서"))
+                .willReturn(new AiTailoredResume("# 수정본", null, null, null, null));
+
+        assertThat(service.tailor(1L, "jumpit#1", "  ").tailoredResume()).isEqualTo("# 수정본");
+    }
+
+    @Test
+    void without_resume_text_and_no_stored_resume_is_400_before_calling_ai() {
+        given(myResumes.findByUserId(1L)).willReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.tailor(1L, "jumpit#1", null))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.INVALID_REQUEST));
+        verify(ai, never()).getJob(any());
+        verify(ai, never()).tailorResume(any(), any(), any());
     }
 
     @Test

@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.moajob.ai.application.port.out.AiExtractedText;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiTailoredResume;
@@ -122,6 +123,32 @@ class AiServerHttpAdapterTest {
         assertThat(res.changes()).hasSize(1);
         assertThat(res.changes().get(0).after()).isEqualTo("수정문");
         assertThat(res.unverifiedSkills()).containsExactly("Kafka");
+    }
+
+    @Test
+    void extract_text_parses_result() {
+        server.expect(requestTo("http://ai.test/ai/extract-text"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withSuccess("{\"filename\":\"a.pdf\",\"type\":\"pdf\",\"text\":\"뽑은 글\","
+                        + "\"chars\":4,\"truncated\":true}", MediaType.APPLICATION_JSON));
+
+        AiExtractedText res = adapter.extractText("a.pdf", new byte[]{1});
+
+        assertThat(res.text()).isEqualTo("뽑은 글");
+        assertThat(res.truncated()).isTrue();
+    }
+
+    @Test
+    void extract_text_bad_file_is_400_with_ai_message_not_502() {
+        server.expect(requestTo("http://ai.test/ai/extract-text"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"스캔한 PDF는 글자를 읽을 수 없습니다.\"}"));
+
+        assertThatThrownBy(() -> adapter.extractText("scan.pdf", new byte[]{1}))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.errorCode()).isEqualTo(ErrorCode.INVALID_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo("스캔한 PDF는 글자를 읽을 수 없습니다.");
+                });
     }
 
     @Test

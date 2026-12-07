@@ -21,7 +21,7 @@
 - [x] 도메인: User, Profile(기술 스택, 경력 연수, 희망 직무, 희망 지역)
 - [ ] Profile 나머지(고용 형태, 학력, 프로젝트, 포트폴리오 링크): 쓰는 기능이 생길 때 추가
 - [x] 회원가입·로그인·내 프로필 조회·수정 API
-- [ ] 이력서 파일 업로드 → `AiServerPort.extractText` → 텍스트 저장
+- [x] 이력서 파일 업로드 → `AiServerPort.extractText` → 텍스트 저장 (`PUT /api/resumes/me`, 회원당 하나, 원본 파일은 저장 안 함)
 - [x] Profile → `AiProfile` 매퍼 (희망 기업은 F-07 후)
 
 ## 3. F-03, F-02 공고 (job)

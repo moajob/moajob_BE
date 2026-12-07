@@ -162,6 +162,33 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 
 이력서는 개인정보다. 원본 이력서는 저장하지 않고 수정 결과만 저장한다. 본인 기록만 볼 수 있다.
 
+### 내 이력서 올리기 `PUT /api/resumes/me`
+
+인증 필요. 이력서 파일을 올리면 서버가 글을 뽑아 "내 이력서"로 저장한다. 회원당 하나이고, 다시 올리면 바꿔 끼운다. 원본 파일은 저장하지 않는다.
+
+요청: `multipart/form-data`, 필드 이름 `file`. PDF, Word(.docx), 한글(.hwp), .txt, .md / 10MB 이하.
+
+```js
+const form = new FormData();
+form.append("file", file);
+fetch("/api/resumes/me", { method: "PUT", body: form, headers: { Authorization: `Bearer ${token}` } });
+```
+
+응답 `200 OK` (`GET /api/resumes/me`도 같은 모양)
+
+```json
+{ "filename": "이력서.pdf", "text": "뽑은 글", "chars": 17, "truncated": false, "uploadedAt": "2026-12-07T10:35:38Z" }
+```
+
+- `truncated`가 `true`면 30,000자에서 잘렸다는 뜻이다. 안내를 띄운다.
+- 사용자에게 `text`를 보여 주고 고칠 수 있게 하려면, 고친 글을 이력서 수정 요청의 `resumeText`로 보내면 된다.
+
+에러: `400 INVALID_REQUEST`(파일 없음, 빈 파일, 10MB 초과, 지원하지 않는 형식, 스캔한 이미지 PDF, 암호 걸린 파일. **`message`를 그대로 사용자에게 보여 주면 된다**), `401`, `502 AI_SERVER_ERROR`
+
+### 내 이력서 조회·삭제 `GET /api/resumes/me`, `DELETE /api/resumes/me`
+
+인증 필요. 올린 적이 없으면 `GET`은 `404 NOT_FOUND`. `DELETE`는 `204 No Content`이고, 없어도 `204`다.
+
 ### 이력서 수정 요청 `POST /api/resumes/tailorings`
 
 인증 필요. AI(Claude)를 불러 **수십 초(최대 120초)** 걸린다. FE는 로딩 화면을 띄우고, 요청 타임아웃을 120초 이상으로 둔다.
@@ -176,7 +203,7 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 | 필드 | 규칙 |
 |---|---|
 | `jobId` | 필수. 추천 응답의 `id` 그대로 |
-| `resumeText` | 필수, 30,000자 이하 |
+| `resumeText` | 선택, 30,000자 이하. **빼거나 비우면 올려 둔 내 이력서(`/api/resumes/me`)를 쓴다.** 둘 다 없으면 `400` |
 
 응답 `201 Created`
 

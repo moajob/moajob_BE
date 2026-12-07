@@ -10,5 +10,6 @@ public interface TailorResumeUseCase {
 
     int MAX_RESUME_LENGTH = 30_000;
 
+    /** resumeText가 null이거나 비어 있으면 저장된 내 이력서를 쓴다. 둘 다 없으면 INVALID_REQUEST. */
     ResumeTailoring tailor(Long userId, String jobId, String resumeText);
 }

@@ -31,6 +31,10 @@ public interface AiServerPort {
     /** F-07 희망 기업 맞춤 준비 계획. 20~40초 걸린다. */
     Map<String, Object> companyPlan(String company, AiProfile profile, String resumeText, String portfolioText);
 
-    /** F-01 이력서·포트폴리오 파일에서 텍스트 추출. PDF, docx, hwp, txt, md / 10MB 이하. */
-    String extractText(String filename, byte[] content);
+    /**
+     * F-01 이력서·포트폴리오 파일에서 텍스트 추출. PDF, docx, hwp, txt, md / 10MB 이하.
+     * 파일 자체가 문제(지원 안 하는 형식, 스캔 PDF, 암호)면 AI가 400을 주고, 이건 사용자 잘못이라
+     * AI_SERVER_ERROR(502)가 아니라 INVALID_REQUEST(400)로 AI의 안내 문구를 그대로 담아 던진다.
+     */
+    AiExtractedText extractText(String filename, byte[] content);
 }
