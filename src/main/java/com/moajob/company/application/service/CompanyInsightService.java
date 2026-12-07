@@ -6,6 +6,7 @@ import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiServerPort;
 import com.moajob.company.application.port.in.CompanyPlanUseCase;
 import com.moajob.company.application.port.in.CompanyReadinessUseCase;
+import com.moajob.company.application.port.in.GetReadinessSummariesUseCase;
 import com.moajob.company.application.port.in.GetWishCompaniesUseCase;
 import com.moajob.company.application.port.out.CompanyPlanRepositoryPort;
 import com.moajob.company.domain.CompanyOverview;
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class CompanyInsightService implements CompanyReadinessUseCase, CompanyPlanUseCase {
+public class CompanyInsightService implements CompanyReadinessUseCase, CompanyPlanUseCase, GetReadinessSummariesUseCase {
 
     private final GetAiProfileUseCase getAiProfileUseCase;
     private final GetWishCompaniesUseCase getWishCompaniesUseCase;
@@ -55,6 +56,13 @@ public class CompanyInsightService implements CompanyReadinessUseCase, CompanyPl
         AiProfile profile = getAiProfileUseCase.getAiProfile(userId);
         return aiServerPort.companyReadiness(companies, profile).companies().stream()
                 .map(CompanyInsightService::toOverview)
+                .toList();
+    }
+
+    @Override
+    public List<ReadinessSummary> getReadinessSummaries(Long userId) {
+        return getReadiness(userId).stream()
+                .map(o -> new ReadinessSummary(o.company(), o.newPostings(), o.readiness()))
                 .toList();
     }
 

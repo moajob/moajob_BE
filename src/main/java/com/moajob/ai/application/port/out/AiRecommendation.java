@@ -14,7 +14,7 @@ public record AiRecommendation(int count, List<Job> jobs) {
         jobs = jobs == null ? List.of() : List.copyOf(jobs);
     }
 
-    /** expiresAt은 유닉스 초, 0이면 상시 채용. score는 0~100. */
+    /** expiresAt은 유닉스 초, 0이면 상시 채용. postedAt은 처음 수집한 시각(유닉스 초, 없으면 0). score는 0~100. */
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Job(
             String id,
@@ -28,7 +28,8 @@ public record AiRecommendation(int count, List<Job> jobs) {
             int score,
             List<String> matchedSkills,
             List<String> missingSkills,
-            boolean wishCompany) {
+            boolean wishCompany,
+            long postedAt) {
 
         public Job {
             matchedSkills = matchedSkills == null ? List.of() : List.copyOf(matchedSkills);

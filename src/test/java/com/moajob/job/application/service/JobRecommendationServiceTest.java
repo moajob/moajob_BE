@@ -39,9 +39,9 @@ class JobRecommendationServiceTest {
     @Test
     void sends_member_profile_and_maps_ai_jobs_to_domain() {
         AiRecommendation.Job aiJob = new AiRecommendation.Job("jumpit#1", "백엔드", "당근", "서울", "신입",
-                "https://jumpit.example/1", "점핏", 1797242956L, 90, List.of("Java"), List.of("Kotlin"), true);
+                "https://jumpit.example/1", "점핏", 1797242956L, 90, List.of("Java"), List.of("Kotlin"), true, 1796600000L);
         AiRecommendation.Job alwaysOpen = new AiRecommendation.Job("gh#x#2", "t", "c", null, null,
-                "javascript:x", "s", 0, 40, null, null, false);
+                "javascript:x", "s", 0, 40, null, null, false, 0);
         given(ai.recommend(profile, 20)).willReturn(new AiRecommendation(2, List.of(aiJob, alwaysOpen)));
 
         Recommendations result = service.getRecommendations(1L, 20);
@@ -52,10 +52,12 @@ class JobRecommendationServiceTest {
         assertThat(first.career()).isEqualTo("신입");
         assertThat(first.deadline()).isEqualTo(Instant.ofEpochSecond(1797242956L));
         assertThat(first.wishCompany()).isTrue();
+        assertThat(first.postedAt()).isEqualTo(Instant.ofEpochSecond(1796600000L));
         RecommendedJob second = result.jobs().get(1);
         assertThat(second.deadline()).isNull();
         assertThat(second.sourceUrl()).isNull();
         assertThat(second.matchedSkills()).isEmpty();
+        assertThat(second.postedAt()).isNull();
         assertThat(result.savedJobIds()).containsExactly("jumpit#1");
     }
 

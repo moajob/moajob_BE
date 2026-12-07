@@ -50,7 +50,8 @@ public class JobRecommendationService implements GetRecommendationsUseCase, GetR
                 .toList();
     }
 
-    private static RecommendedJob toDomain(AiRecommendation.Job job) {
+    /** 공고 상세(JobDetailService)도 같은 변환을 쓴다. */
+    static RecommendedJob toDomain(AiRecommendation.Job job) {
         return new RecommendedJob(
                 job.id(),
                 job.title(),
@@ -63,6 +64,7 @@ public class JobRecommendationService implements GetRecommendationsUseCase, GetR
                 job.score(),
                 job.matchedSkills(),
                 job.missingSkills(),
-                job.wishCompany());
+                job.wishCompany(),
+                RecommendedJob.fromEpochSeconds(job.postedAt()));
     }
 }

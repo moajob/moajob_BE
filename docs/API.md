@@ -16,7 +16,7 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 | `.env.development` | `VITE_API_URL=http://localhost:8080` | `VITE_API_URL=` (빈 값) | 5173 → 8080은 다른 출처라 브라우저가 CORS로 막는다. 아래 Vite 프록시를 쓴다 |
 | `vite.config.ts` | | `server.proxy` 추가 (아래) | 개발 때도 배포와 같은 상대 경로로 부르게 |
 | `src/api/client.ts` | `timeout: 60_000` | `timeout: 130_000` | 이력서 수정·포트폴리오 피드백·준비 계획은 최대 120초 |
-| `src/api/*.ts` 경로 | `/recommendations`, `/jobs/{id}`, `/dashboard` | `/api/...` (아래 표) | 지금 경로는 AI 서버(Lambda) 것이다. FE는 BE만 부른다 |
+| `src/api/*.ts` 경로 | `/recommendations`, `/jobs/{id}`, `/dashboard` | `/api/...` (아래 표) | 지금 경로는 AI 서버(Lambda) 것이다. FE는 BE만 부른다. 응답 필드는 `dto.ts`와 같다 |
 
 ```ts
 // vite.config.ts: 개발 서버(5173)가 /api 요청을 로컬 BE(8080)로 넘긴다
@@ -36,8 +36,8 @@ AI 서버가 없으면 AI를 부르는 API(추천, 이력서 수정 등)는 `502
 | FE 지금 | BE | 비고 |
 |---|---|---|
 | `GET /recommendations` | `GET /api/jobs/recommendations` | 로그인 필요. 응답 필드는 `RecommendationDto`에 맞췄다 |
-| `GET /jobs/{id}` | 아직 없음 | BE 작업 예정(ROADMAP 3번). 그전에는 목업 유지 |
-| `GET /dashboard` | 없음 | 대시보드 카드는 BE API를 조합한다: 추천, 준비도(`/api/companies/readiness`), 관심 공고(`/api/interests`). 한 번에 주는 API가 필요하면 BE에 요청 |
+| `GET /jobs/{id}` | `GET /api/jobs/{id}` | 로그인 필요. `JobDetailDto`에 맞췄다. **`fitScore`가 `null`일 수 있다**(아래 F-02) |
+| `GET /dashboard` | `GET /api/dashboard` | 로그인 필요. `DashboardDto`에 맞췄다 |
 
 ### 로그인과 토큰
 
@@ -66,6 +66,8 @@ AI 서버가 없으면 AI를 부르는 API(추천, 이력서 수정 등)는 `502
 | F-01 내 프로필 | `GET`·`PUT /api/users/me/profile` | 필요 | |
 | F-01 내 이력서 파일 | `PUT`·`GET`·`DELETE /api/resumes/me` | 필요 | |
 | F-03 맞춤 공고 추천 | `GET /api/jobs/recommendations` | 필요 | |
+| F-02 공고 상세 | `GET /api/jobs/{jobId}` | 필요 | |
+| 메인 대시보드 | `GET /api/dashboard` | 필요 | |
 | F-04 이력서 수정 | `POST /api/resumes/tailorings` | 필요 | 수십 초 |
 | F-04 이력서 수정 기록 | `GET /api/resumes/tailorings`, `GET /api/resumes/tailorings/{id}` | 필요 | |
 | F-05 내 포트폴리오 파일 | `PUT`·`GET`·`DELETE /api/portfolios/me` | 필요 | |
@@ -297,6 +299,62 @@ fetch("/api/resumes/me", { method: "PUT", body: form, headers: { Authorization: 
 - 적합도는 내 프로필(`/api/users/me/profile`) 기준이다. 프로필이 비어 있으면 낮게 나온다.
 
 에러: `400 INVALID_REQUEST`(limit 범위·형식), `401 UNAUTHORIZED`, `502 AI_SERVER_ERROR`
+
+### 공고 상세 `GET /api/jobs/{jobId}`
+
+공고 본문과 **이 회원 기준** 적합도를 함께 준다. 필드 이름은 FE `dto.ts`의 `JobDetailDto`에 맞췄다.
+공고 id에 `#`이 있으므로 `encodeURIComponent(jobId)`로 넣는다. 예: `/api/jobs/jumpit%2355644284`
+
+응답 `200 OK`
+
+```json
+{
+  "id": "jumpit#55644284", "company": "당근", "title": "백엔드 개발자",
+  "fitScore": 85, "matchedSkills": ["Java"], "missingSkills": ["Kotlin"],
+  "location": "서울", "career": "신입", "deadline": "2026-12-20",
+  "source": "점핏", "sourceUrl": "https://jumpit.example/55644284",
+  "wishCompany": true, "saved": false,
+  "jobType": "정규직", "education": "", "salary": "",
+  "skills": ["Java", "Spring"], "description": "공고 본문", "requirements": ["Spring 경험"], "preferred": [],
+  "postedAt": "2026-12-01", "collectedAt": "2026-12-07"
+}
+```
+
+| 필드 | 설명 |
+|---|---|
+| `fitScore`, `matchedSkills`, `missingSkills`, `wishCompany` | 맞춤 추천 목록과 같은 값이다. **마감된 공고 등 추천 범위 밖이면 `fitScore: null`, 기술 목록은 빈 배열, `wishCompany: false`.** 적합도 자리를 비우거나 "-"로 보여 준다 |
+| `deadline`, `postedAt`, `collectedAt` | **날짜**(`YYYY-MM-DD`, 한국 날짜). 추천 목록의 `deadline`(UTC 시각)과 형식이 다르다. `deadline: null`이면 상시 채용 |
+| `description` | 본문. 목록만 주는 출처(점핏 등)는 빈 문자열 |
+| `jobType`, `education`, `salary` | 없으면 빈 문자열 |
+| `saved` | 관심 공고로 저장했으면 `true` |
+
+에러: `400 INVALID_REQUEST`(id 200자 초과), `401`, `404 NOT_FOUND`(없는 공고), `502 AI_SERVER_ERROR`
+
+## 메인 대시보드
+
+### 대시보드 `GET /api/dashboard`
+
+메인 화면(FE A23) 카드를 한 번에 준다. 필드 이름은 FE `dto.ts`의 `DashboardDto`에 맞췄다. 빠르다(AI의 추천·준비도만 부르고 Claude는 부르지 않는다).
+
+```json
+{
+  "userName": "환희",
+  "newJobCount": 3,
+  "todayJobs": [ /* 추천 목록의 jobs와 같은 모양 */ ],
+  "closingJobs": [ /* 같은 모양 */ ],
+  "targetCompanies": [{ "id": "당근", "name": "당근", "newPostings": 2, "readiness": 64 }]
+}
+```
+
+| 필드 | 설명 |
+|---|---|
+| `userName` | 닉네임 |
+| `todayJobs` | 맞춤 추천 상위 4개(적합도 순, 희망 기업 우선) |
+| `closingJobs` | 맞춤 추천 상위 100개 중 **7일 안에 마감**되는 공고, 마감 가까운 순 최대 4개. 관심 공고 마감은 `/api/interests`로 본다 |
+| `newJobCount` | 맞춤 추천 상위 100개 중 최근 24시간 안에 새로 수집된 공고 수 |
+| `targetCompanies` | 희망 기업(우선순위 순). `id`는 회사 이름과 같다(따로 id가 없다). `newPostings`는 최근 7일 공고 수, `readiness`는 0~100. 희망 기업이 없으면 `[]` |
+
+에러: `401`, `502 AI_SERVER_ERROR`
 
 ## F-04 이력서 수정
 

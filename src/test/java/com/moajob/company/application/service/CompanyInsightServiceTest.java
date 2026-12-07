@@ -1,5 +1,6 @@
 package com.moajob.company.application.service;
 
+import com.moajob.company.application.port.in.GetReadinessSummariesUseCase;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -69,6 +70,24 @@ class CompanyInsightServiceTest {
         assertThat(cards.get(0).topSkills().get(0).have()).isTrue();
         assertThat(cards.get(0).sampleJobs().get(0).url()).isNull();
         assertThat(cards.get(1).topSkills()).isEmpty();
+    }
+
+    @Test
+    void readiness_summaries_keep_wish_order_with_name_new_postings_and_readiness() {
+        wishes.put(1L, List.of("당근", "토스"));
+        given(ai.companyReadiness(List.of("당근", "토스"), profile)).willReturn(new AiCompanyReadiness(List.of(
+                new AiCompanyOverview("당근", 12, 9, 2, 64, null, null, null),
+                new AiCompanyOverview("토스", 0, 0, 0, 0, null, null, null))));
+
+        assertThat(service.getReadinessSummaries(1L)).containsExactly(
+                new GetReadinessSummariesUseCase.ReadinessSummary("당근", 2, 64),
+                new GetReadinessSummariesUseCase.ReadinessSummary("토스", 0, 0));
+    }
+
+    @Test
+    void readiness_summaries_without_wishes_are_empty() {
+        assertThat(service.getReadinessSummaries(1L)).isEmpty();
+        verify(ai, never()).companyReadiness(anyList(), any());
     }
 
     @Test

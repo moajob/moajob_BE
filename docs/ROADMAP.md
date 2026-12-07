@@ -26,7 +26,8 @@
 
 ## 3. F-03, F-02 공고 (job)
 - [x] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출 
-- [ ] 공고 상세 조회 API. F-04에서는 AI의 `GET /jobs/{id}`로 읽기로 했다(`AiServerPort.getJob`)
+- [x] 공고 상세 `GET /api/jobs/{id}`: 본문은 AI `GET /jobs/{id}`, 적합도는 이 회원의 추천 결과에서 찾음(AI 상세의 적합도는 데모 프로필 기준이라 버림)
+- [x] 메인 대시보드 `GET /api/dashboard` (FE A23, 2026-12-07 요청): 추천·희망 기업 준비도 조합
 
 ## 4. F-04 이력서 수정 (resume)
 - [x] `POST /api/resumes/tailorings`: 공고 id + 이력서 텍스트 → `tailorResume` (동기 호출)

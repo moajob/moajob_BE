@@ -64,7 +64,7 @@ class AiServerHttpAdapterTest {
                 {"count": 1, "jobs": [{
                   "id": "jumpit#55644284", "title": "백엔드 개발자", "company": "당근",
                   "location": "서울", "experience": "신입", "skills": ["Java"], "description": "본문",
-                  "url": "https://jumpit.example/55644284", "source": "점핏", "expiresAt": 1797242956,
+                  "url": "https://jumpit.example/55644284", "source": "점핏", "expiresAt": 1797242956, "postedAt": 1796600000,
                   "score": 90, "matchedSkills": ["Java"], "missingSkills": null, "wishCompany": true,
                   "someNewField": {"nested": 1}
                 }]}
@@ -81,6 +81,7 @@ class AiServerHttpAdapterTest {
         assertThat(job.matchedSkills()).containsExactly("Java");
         assertThat(job.missingSkills()).isEmpty();
         assertThat(job.wishCompany()).isTrue();
+        assertThat(job.postedAt()).isEqualTo(1796600000L);
     }
 
     @Test
