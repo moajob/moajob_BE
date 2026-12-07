@@ -46,7 +46,7 @@ com.moajob.<domain>/
 2. `application`은 `adapter`를 import하지 않는다. 밖과는 `port/out` 인터페이스로만 대화한다.
 3. `adapter/in`은 `adapter/out`을 직접 부르지 않는다. 항상 `port/in`(유스케이스)을 거친다.
 4. 다른 도메인의 `domain`·`adapter`를 직접 import하지 않는다. 필요하면 상대 도메인의 `port/in`을 쓴다.
-5. 규칙을 바꾸고 싶으면 이 문서와 `ArchitectureTest`를 같이 고치고 이유를 PR에 적는다. 테스트만 완화하지 않는다.
+5. 규칙을 바꾸고 싶으면 이 문서와 `ArchitectureTest`를 같이 고치고 이유를 커밋 메시지에 적는다. 테스트만 완화하지 않는다.
 
 ### JPA 엔티티
 
@@ -71,7 +71,7 @@ com.moajob.<domain>/
 - 에러 응답은 항상 `{"code": "AI_SERVER_ERROR", "message": "..."}` (`ErrorResponse`). 상태 코드: 400 입력 오류, 401 미로그인, 403 권한 없음, 404 없음, 409 중복(이미 있는 닉네임 등), 502 AI 서버 실패.
 - 페이지네이션이 필요한 목록은 `page`, `size` 쿼리를 쓴다.
 - 인증: 로그인 사용자는 토큰에서 얻는다. 요청 본문이나 경로로 `userId`를 받아 신뢰하지 않는다.
-- API를 추가·변경하면 `docs/API.md`(FE와 합의한 명세)를 같은 PR에서 고친다.
+- API를 추가·변경하면 `docs/API.md`(FE와 합의한 명세)를 같은 커밋에서 고친다.
 
 ## 6. AI 서버 연동 규칙
 
@@ -103,10 +103,14 @@ com.moajob.<domain>/
 
 ## 9. Git 규칙
 
-- 브랜치: `main`은 항상 빌드 가능. 작업은 `feat/<기능>`, `fix/<내용>`, `docs/<내용>`, `chore/<내용>` 브랜치에서 하고 PR로 합친다. `main`에 직접 push하지 않는다.
+혼자 만드는 프로젝트라 브랜치·PR 절차는 두지 않는다. 목표는 하나: 버그가 나면 되돌아갈 수 있게 한다.
+
+- `main`에서 바로 작업한다. 기능 하나가 끝나고 `./gradlew test`가 통과하면 그 상태를 커밋한다(되돌아갈 지점). 테스트가 깨진 상태로 커밋하지 않는다.
+- 커밋을 GitHub(`origin/main`)에 push해 백업한다. 강제 push(`--force`)는 하지 않는다. 기록이 지워져 되돌아갈 지점이 사라진다.
+- 되돌리기: 커밋 취소는 `git revert <커밋>`(기록이 남음), 커밋 전 변경 버리기는 `git restore .`, 큰 변경 전에는 `git tag before-<내용>`.
 - 커밋 메시지: `<type>: <한 줄 요약>` (type: feat, fix, docs, refactor, test, chore). 기능 ID를 넣으면 좋다. 예: `feat: F-01 회원가입 유스케이스 추가`.
-- 커밋은 작게, 하나의 목적만. 빌드 산출물(`build/`, `.gradle/`)은 커밋하지 않는다.
-- 사용자가 요청하지 않은 커밋·push·PR은 만들지 않는다.
+- 빌드 산출물(`/build/`, `/.gradle/`, `/out/`)은 커밋하지 않는다. `.gitignore`에서 `out/`처럼 앵커 없이 쓰면 `adapter/out` 패키지까지 무시되니 루트 기준(`/out/`)으로 쓴다.
+- 사용자가 요청하지 않은 커밋·push는 하지 않는다.
 
 ## 10. 하지 말 것
 
