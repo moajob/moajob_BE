@@ -157,3 +157,62 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 - 적합도는 내 프로필(`/api/users/me/profile`) 기준이다. 프로필이 비어 있으면 낮게 나온다.
 
 에러: `400 INVALID_REQUEST`(limit 범위·형식), `401 UNAUTHORIZED`, `502 AI_SERVER_ERROR`
+
+## F-04 이력서 수정
+
+이력서는 개인정보다. 원본 이력서는 저장하지 않고 수정 결과만 저장한다. 본인 기록만 볼 수 있다.
+
+### 이력서 수정 요청 `POST /api/resumes/tailorings`
+
+인증 필요. AI(Claude)를 불러 **수십 초(최대 120초)** 걸린다. FE는 로딩 화면을 띄우고, 요청 타임아웃을 120초 이상으로 둔다.
+적합도를 높이려면 내 프로필(`/api/users/me/profile`)을 먼저 채우는 것이 좋다.
+
+요청
+
+```json
+{ "jobId": "jumpit#55644284", "resumeText": "이력서 본문 (텍스트 또는 마크다운)" }
+```
+
+| 필드 | 규칙 |
+|---|---|
+| `jobId` | 필수. 추천 응답의 `id` 그대로 |
+| `resumeText` | 필수, 30,000자 이하 |
+
+응답 `201 Created`
+
+```json
+{
+  "id": 1,
+  "jobId": "jumpit#55644284",
+  "jobTitle": "백엔드 개발자",
+  "company": "당근",
+  "tailoredResume": "# 환희\n- Spring Boot로 회원 API 구현",
+  "changes": [{ "section": "프로젝트", "before": "회원 기능 개발", "after": "Spring Boot로 회원 API 구현", "reason": "공고 요구 기술 강조" }],
+  "emphasizedSkills": ["Spring"],
+  "missingRequirements": ["Kubernetes"],
+  "unverifiedSkills": [],
+  "createdAt": "2026-12-07T10:30:35Z"
+}
+```
+
+- `tailoredResume`: 수정된 이력서(마크다운)
+- `changes`: 고친 부분별 원문(`before`)·수정문(`after`)·이유
+- `missingRequirements`: 공고 요구 사항 중 이력서에 없는 것
+- `unverifiedSkills`: **비어 있지 않으면 경고를 띄운다.** 이력서·프로필에 없던 기술이 결과에 들어갔다는 뜻이다. BE는 이 값을 고치지 않고 그대로 준다.
+
+에러: `400 INVALID_REQUEST`, `401 UNAUTHORIZED`, `404 NOT_FOUND`(없는 공고), `502 AI_SERVER_ERROR`
+
+### 내 이력서 수정 기록 `GET /api/resumes/tailorings?page=0&size=20`
+
+인증 필요. 최신순. `page`는 0부터, `size`는 1~100. **목록에는 이력서 본문(`tailoredResume`, `changes` 등)이 없다.**
+
+```json
+{
+  "items": [{ "id": 1, "jobId": "jumpit#55644284", "jobTitle": "백엔드 개발자", "company": "당근", "createdAt": "2026-12-07T10:30:35Z" }],
+  "page": 0, "size": 20, "totalElements": 1
+}
+```
+
+### 이력서 수정 기록 상세 `GET /api/resumes/tailorings/{id}`
+
+인증 필요. 응답은 수정 요청의 응답과 같다. 없거나 **다른 사람의 기록이면 `404 NOT_FOUND`**(있는지도 알려 주지 않는다).

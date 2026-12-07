@@ -6,10 +6,12 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
+import com.moajob.ai.application.port.out.AiTailoredResume;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import java.util.List;
@@ -17,6 +19,7 @@ import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
@@ -74,6 +77,51 @@ class AiServerHttpAdapterTest {
         assertThat(job.matchedSkills()).containsExactly("Java");
         assertThat(job.missingSkills()).isEmpty();
         assertThat(job.wishCompany()).isTrue();
+    }
+
+    @Test
+    void get_job_encodes_hash_in_id_and_missing_job_is_empty() {
+        server.expect(requestTo("http://ai.test/jobs/jumpit%2355644284"))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"id\":\"jumpit#55644284\",\"title\":\"백엔드\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://ai.test/jobs/nope"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND).body("{\"error\":\"없는 공고\"}")
+                        .contentType(MediaType.APPLICATION_JSON));
+
+        assertThat(adapter.getJob("jumpit#55644284")).hasValueSatisfying(job ->
+                assertThat(job).containsEntry("title", "백엔드"));
+        assertThat(adapter.getJob("nope")).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void get_job_server_error_is_still_ai_server_error() {
+        server.expect(requestTo("http://ai.test/jobs/x")).andRespond(withServerError());
+
+        assertThatThrownBy(() -> adapter.getJob("x"))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.AI_SERVER_ERROR));
+    }
+
+    @Test
+    void tailor_resume_sends_job_profile_text_and_parses_result() {
+        String json = """
+                {"tailoredResume": "# 환희\\n...", "changes": [{"section": "프로젝트", "before": "원문",
+                 "after": "수정문", "reason": "이유"}], "emphasizedSkills": ["Java"],
+                 "missingRequirements": ["Kubernetes"], "unverifiedSkills": ["Kafka"]}
+                """;
+        server.expect(requestTo("http://ai.test/ai/resume"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(jsonPath("$.job.id").value("jumpit#1"))
+                .andExpect(jsonPath("$.profile.desired_roles[0]").value("백엔드"))
+                .andExpect(jsonPath("$.resumeText").value("이력서 본문"))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        AiTailoredResume res = adapter.tailorResume(Map.of("id", "jumpit#1"), profile, "이력서 본문");
+
+        assertThat(res.changes()).hasSize(1);
+        assertThat(res.changes().get(0).after()).isEqualTo("수정문");
+        assertThat(res.unverifiedSkills()).containsExactly("Kafka");
     }
 
     @Test

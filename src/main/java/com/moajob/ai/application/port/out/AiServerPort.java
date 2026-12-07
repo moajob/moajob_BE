@@ -2,6 +2,7 @@ package com.moajob.ai.application.port.out;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * AI 서버(moajob_AI)를 부르는 출력 포트. 각 도메인의 서비스는 HTTP를 모르고 이 인터페이스만 쓴다.
@@ -12,8 +13,14 @@ public interface AiServerPort {
     /** F-03 맞춤 공고. 빠르다(1초 안쪽). limit은 1~200. */
     AiRecommendation recommend(AiProfile profile, int limit);
 
-    /** F-04 공고 맞춤 이력서 수정. 수십 초 걸린다. */
-    Map<String, Object> tailorResume(Map<String, Object> job, AiProfile profile, String resumeText);
+    /**
+     * 공고 한 건(GET /jobs/{id}). 없으면 빈 값. 응답은 /ai/resume 등에 그대로 넘길 수 있어 Map으로 둔다.
+     * 공고 원본은 AI 쪽 DynamoDB에 있어 BE는 AI를 거쳐 읽는다.
+     */
+    Optional<Map<String, Object>> getJob(String jobId);
+
+    /** F-04 공고 맞춤 이력서 수정. Claude를 불러 수십 초 걸린다. job은 getJob 결과를 그대로 넣는다. */
+    AiTailoredResume tailorResume(Map<String, Object> job, AiProfile profile, String resumeText);
 
     /** F-05 포트폴리오 피드백. portfolioText와 portfolioUrl 중 하나는 있어야 한다. job은 선택. */
     Map<String, Object> reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job);

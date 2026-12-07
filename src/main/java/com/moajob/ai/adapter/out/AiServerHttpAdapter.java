@@ -3,17 +3,20 @@ package com.moajob.ai.adapter.out;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
+import com.moajob.ai.application.port.out.AiTailoredResume;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
@@ -42,8 +45,30 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     @Override
-    public Map<String, Object> tailorResume(Map<String, Object> job, AiProfile profile, String resumeText) {
-        return post("/ai/resume", Map.of("job", job, "profile", profile, "resumeText", resumeText));
+    public Optional<Map<String, Object>> getJob(String jobId) {
+        try {
+            // {id} 템플릿 변수로 넘겨야 id 안의 '#'이 %23으로 인코딩된다. 문자열로 붙이면 '#' 뒤가 잘린다.
+            return Optional.ofNullable(client.get().uri("/jobs/{id}", jobId).retrieve().body(MAP));
+        } catch (HttpClientErrorException.NotFound e) {
+            // 없는 공고는 AI 장애가 아니라 요청한 대상이 없는 것이라 502로 바꾸지 않는다.
+            return Optional.empty();
+        } catch (RestClientException e) {
+            throw toBusinessException(e);
+        }
+    }
+
+    @Override
+    public AiTailoredResume tailorResume(Map<String, Object> job, AiProfile profile, String resumeText) {
+        AiTailoredResume res = call(() -> client.post()
+                .uri("/ai/resume")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("job", job, "profile", profile, "resumeText", resumeText))
+                .retrieve()
+                .body(AiTailoredResume.class));
+        if (res == null) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
+        }
+        return res;
     }
 
     @Override
@@ -103,11 +128,16 @@ public class AiServerHttpAdapter implements AiServerPort {
     private <T> T call(java.util.function.Supplier<T> request) {
         try {
             return request.get();
-        } catch (RestClientResponseException e) {
-            throw new BusinessException(ErrorCode.AI_SERVER_ERROR,
-                    "AI 서버 오류(" + e.getStatusCode().value() + "): " + e.getResponseBodyAsString(), e);
         } catch (RestClientException e) {
-            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, ErrorCode.AI_SERVER_ERROR.defaultMessage(), e);
+            throw toBusinessException(e);
         }
+    }
+
+    private static BusinessException toBusinessException(RestClientException e) {
+        if (e instanceof RestClientResponseException res) {
+            return new BusinessException(ErrorCode.AI_SERVER_ERROR,
+                    "AI 서버 오류(" + res.getStatusCode().value() + "): " + res.getResponseBodyAsString(), e);
+        }
+        return new BusinessException(ErrorCode.AI_SERVER_ERROR, ErrorCode.AI_SERVER_ERROR.defaultMessage(), e);
     }
 }

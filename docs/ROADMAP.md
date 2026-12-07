@@ -26,11 +26,11 @@
 
 ## 3. F-03, F-02 공고 (job)
 - [x] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출 
-- [ ] 공고 상세 조회 (AI의 `GET /jobs/{id}` 중계 또는 DynamoDB 직접 읽기 — 팀 결정 필요)
+- [ ] 공고 상세 조회 API. F-04에서는 AI의 `GET /jobs/{id}`로 읽기로 했다(`AiServerPort.getJob`)
 
 ## 4. F-04 이력서 수정 (resume)
-- [ ] `POST /api/resumes/tailor`: 공고 id + 이력서 텍스트 → `tailorResume`
-- [ ] 결과 저장(수정본, changes, missingRequirements, unverifiedSkills) 및 조회
+- [x] `POST /api/resumes/tailorings`: 공고 id + 이력서 텍스트 → `tailorResume` (동기 호출)
+- [x] 결과 저장(수정본, changes, missingRequirements, unverifiedSkills) 및 조회. 원본 이력서는 저장하지 않음
 - [ ] PDF 다운로드 (마크다운 → PDF)
 
 ## 5. F-05 포트폴리오 (portfolio)
@@ -59,7 +59,6 @@
 - 운영 DB 종류
 - 알림 채널
 - LLM 응답 방식: 120초 동기 대기 / 작업 id 후 조회
-- 공고 상세를 BE가 AI 서버로 중계할지 DynamoDB에서 직접 읽을지
 - 희망 기업 최대 개수(N)
 - Profile 필드 이름 (BE 회원 정보 ↔ AI Profile)
 
