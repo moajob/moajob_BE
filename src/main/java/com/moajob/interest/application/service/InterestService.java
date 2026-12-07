@@ -4,6 +4,7 @@ import com.moajob.ai.application.port.out.AiServerPort;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import com.moajob.interest.application.port.in.FindSavedJobIdsUseCase;
+import com.moajob.interest.application.port.in.FindUpcomingInterestsUseCase;
 import com.moajob.interest.application.port.in.InterestUseCase;
 import com.moajob.interest.application.port.out.InterestRepositoryPort;
 import com.moajob.interest.domain.InterestStatus;
@@ -12,13 +13,14 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class InterestService implements InterestUseCase, FindSavedJobIdsUseCase {
+public class InterestService implements InterestUseCase, FindSavedJobIdsUseCase, FindUpcomingInterestsUseCase {
 
     private final AiServerPort aiServerPort;
     private final InterestRepositoryPort repository;
@@ -80,6 +82,14 @@ public class InterestService implements InterestUseCase, FindSavedJobIdsUseCase 
             return Set.of();
         }
         return repository.findSavedJobIds(userId, jobIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UpcomingInterest> findUpcoming(Long userId, LocalDate from, LocalDate to) {
+        return repository.findUpcoming(userId, from, to).stream()
+                .map(j -> new UpcomingInterest(j.jobId(), j.title(), j.company(), j.deadline(), j.sourceUrl()))
+                .toList();
     }
 
     /** AI GET /jobs/{id}의 deadline은 "YYYY-MM-DD" 또는 null(상시 채용). 모양이 다르면 상시로 본다. */

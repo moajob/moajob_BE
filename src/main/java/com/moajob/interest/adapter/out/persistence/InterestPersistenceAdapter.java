@@ -3,6 +3,7 @@ package com.moajob.interest.adapter.out.persistence;
 import com.moajob.interest.application.port.out.InterestRepositoryPort;
 import com.moajob.interest.domain.InterestStatus;
 import com.moajob.interest.domain.InterestedJob;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -62,6 +63,13 @@ class InterestPersistenceAdapter implements InterestRepositoryPort {
     @Override
     public long countByUser(Long userId, InterestStatus status) {
         return status == null ? jpaRepository.countByUserId(userId) : jpaRepository.countByUserIdAndStatus(userId, status);
+    }
+
+    @Override
+    public List<InterestedJob> findUpcoming(Long userId, LocalDate from, LocalDate to) {
+        return jpaRepository.findUpcoming(userId, InterestStatus.APPLIED, from, to).stream()
+                .map(InterestJpaEntity::toDomain)
+                .toList();
     }
 
     @Override

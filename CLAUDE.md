@@ -61,7 +61,7 @@ com.moajob.<domain>/
 - 컨트롤러는 입력 검증(`@Valid`)과 변환만 한다. 비즈니스 규칙은 domain·service에 둔다.
 - 엔티티를 API 응답으로 직접 내리지 않는다.
 - 비즈니스 오류는 `BusinessException(ErrorCode)`으로 던지고 `GlobalExceptionHandler`가 응답으로 바꾼다. 컨트롤러에서 try-catch로 삼키지 않는다.
-- 시간은 `Instant` 또는 `LocalDateTime`(KST 가정 금지, 서버 기준 UTC 저장). `new Date()`·`System.currentTimeMillis()`를 비즈니스 로직에서 직접 부르지 않고 `Clock`을 주입한다(마감 알림 같은 시간 로직 테스트 때문).
+- 시간은 `Instant` 또는 `LocalDateTime`(KST 가정 금지, 서버 기준 UTC 저장). 예외: 마감 알림(F-06)의 D-n은 한국 날짜로 센다(2026-12-07 결정, `DeadlineAlertService.ALERT_ZONE`). AI가 주는 관심 공고 마감일도 한국 날짜다. `new Date()`·`System.currentTimeMillis()`를 비즈니스 로직에서 직접 부르지 않고 `Clock`을 주입한다(마감 알림 같은 시간 로직 테스트 때문).
 - 주석은 "왜"를 적는다. 코드가 말하는 "무엇"은 적지 않는다. 주석·문서·커밋은 한국어, 식별자는 영어.
 - 패키지·클래스 이름: 유스케이스 `XxxUseCase`, 포트 `XxxPort`, 서비스 `XxxService`, 컨트롤러 `XxxController`, JPA 엔티티 `XxxJpaEntity`, 어댑터 `XxxPersistenceAdapter` / `XxxHttpAdapter`.
 

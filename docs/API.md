@@ -417,3 +417,29 @@ Claude를 불러 **20~40초(최대 120초)** 걸린다. 로딩 화면을 띄우�
 ### 피드백 기록 `GET /api/portfolios/reviews?page=0&size=20`, `GET /api/portfolios/reviews/{id}`
 
 최신순. 목록 항목은 `id, jobTitle, company, source, averageScore, createdAt`만 있다. 상세는 요청 응답과 같다. 없거나 남의 것이면 `404`.
+
+## F-06 마감 알림
+
+매일 오전 9시(한국 시간)에 알림을 켠 회원에게 **메일 한 통**으로 마감 임박 공고를 보낸다. FE가 부를 API는 설정뿐이다.
+
+- 대상: 관심 공고 중 지원 완료(`APPLIED`)가 아닌 것 + 맞춤 추천 공고 상위 20개 중 관심 공고로 저장하지 않은 것. 상시 채용은 제외
+- D-n은 **한국 날짜 기준**이다. 0은 마감 당일
+- 같은 공고의 같은 D-n 알림은 한 번만 보낸다
+
+### 알림 설정 `GET /api/notifications/settings`, `PUT /api/notifications/settings`
+
+인증 필요. 요청과 응답이 같은 모양이다. 설정한 적이 없으면 `GET`은 기본값(`email: null, enabled: false, daysBefore: [3, 1]`)을 준다.
+
+```json
+{ "email": "me@example.com", "enabled": true, "daysBefore": [3, 1] }
+```
+
+| 필드 | 규칙 |
+|---|---|
+| `email` | 알림 받을 주소. 254자 이하. **켜려면 필수**. 회원 정보와 별개로 알림에만 쓴다 |
+| `enabled` | 필수 |
+| `daysBefore` | 필수. 1~5개, 각 0~14. 응답은 큰 수부터 정렬·중복 제거된다 |
+
+에러: `400 INVALID_REQUEST`(메일 없이 켜기, 메일 형식, D-n 범위), `401`
+
+메일 안 링크(FE 확인 필요): 이력서 수정 `{FE}/resumes/tailor?jobId={encodeURIComponent(jobId)}`, 설정 `{FE}/settings/notifications`

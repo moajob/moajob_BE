@@ -23,3 +23,8 @@ export JWT_SECRET="$(openssl rand -base64 48)"   # 없으면 서버가 뜨지 �
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | 인메모리 H2 | DB 연결 |
 | `JPA_DDL_AUTO` | `update` | 운영에서는 `validate` |
 | `PORT` | `8080` | 서버 포트 |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | 없음 | 마감 알림 메일(F-06)용 SMTP 서버. 없으면 메일을 보내지 않고 서버는 정상으로 뜬다 |
+| `MAIL_FROM` | 없음 | 보내는 사람 주소. 없으면 메일을 보내지 않는다 |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | `true` | 로컬 테스트용 SMTP에서만 `false` |
+| `FRONTEND_BASE_URL` | `http://localhost:5173` | 메일 안 바로가기 링크의 FE 주소 |
+| `NOTIFICATION_SCHEDULER_ENABLED` | `true` | 매일 오전 9시(한국) 마감 알림. 서버를 여러 대 띄우면 한 대만 `true` |

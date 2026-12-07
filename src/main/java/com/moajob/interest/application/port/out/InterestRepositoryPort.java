@@ -2,6 +2,7 @@ package com.moajob.interest.application.port.out;
 
 import com.moajob.interest.domain.InterestStatus;
 import com.moajob.interest.domain.InterestedJob;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -25,4 +26,7 @@ public interface InterestRepositoryPort {
     long countByUser(Long userId, InterestStatus status);
 
     Set<String> findSavedJobIds(Long userId, Collection<String> jobIds);
+
+    /** 지원 완료가 아니고 마감일이 [from, to] 안에 있는 것. 마감일 순. */
+    List<InterestedJob> findUpcoming(Long userId, LocalDate from, LocalDate to);
 }

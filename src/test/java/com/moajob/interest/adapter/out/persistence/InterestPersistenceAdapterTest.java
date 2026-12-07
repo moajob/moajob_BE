@@ -70,6 +70,23 @@ class InterestPersistenceAdapterTest {
     }
 
     @Test
+    void upcoming_query_filters_status_range_and_user_ordered_by_deadline() {
+        adapter.insert(InterestedJob.save(1L, "late", "t", "c", "", "", LocalDate.of(2026, 12, 10), "", null, NOW));
+        adapter.insert(InterestedJob.save(1L, "soon", "t", "c", "", "", LocalDate.of(2026, 12, 8), "", null, NOW));
+        adapter.insert(InterestedJob.save(1L, "open", "t", "c", "", "", null, "", null, NOW));
+        adapter.insert(InterestedJob.save(1L, "far", "t", "c", "", "", LocalDate.of(2026, 12, 31), "", null, NOW));
+        adapter.insert(InterestedJob.save(1L, "done", "t", "c", "", "", LocalDate.of(2026, 12, 9), "", null, NOW));
+        adapter.insert(InterestedJob.save(2L, "other", "t", "c", "", "", LocalDate.of(2026, 12, 9), "", null, NOW));
+        InterestedJob done = adapter.find(1L, "done").orElseThrow();
+        done.changeStatus(InterestStatus.APPLIED, NOW);
+        adapter.update(done);
+        em.flush();
+
+        assertThat(adapter.findUpcoming(1L, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 10)))
+                .extracting(InterestedJob::jobId).containsExactly("soon", "late");
+    }
+
+    @Test
     void delete_removes_only_my_row() {
         adapter.insert(job(1L, "a", NOW));
         adapter.insert(job(2L, "a", NOW));

@@ -121,6 +121,22 @@ class InterestServiceTest {
     }
 
     @Test
+    void upcoming_excludes_applied_and_always_open_jobs() {
+        given(ai.getJob("a")).willReturn(Optional.of(aiJob("a", "2026-12-10")));
+        given(ai.getJob("b")).willReturn(Optional.of(aiJob("b", "2026-12-09")));
+        given(ai.getJob("c")).willReturn(Optional.of(aiJob("c", null)));
+        given(ai.getJob("d")).willReturn(Optional.of(aiJob("d", "2026-12-30")));
+        service.save(1L, "a");
+        service.save(1L, "b");
+        service.save(1L, "c");
+        service.save(1L, "d");
+        service.changeStatus(1L, "a", InterestStatus.APPLIED);
+
+        assertThat(service.findUpcoming(1L, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 10)))
+                .extracting(u -> u.jobId()).containsExactly("b");
+    }
+
+    @Test
     void saved_job_ids_skips_repository_for_empty_input() {
         InterestRepositoryPort mockRepo = mock(InterestRepositoryPort.class);
         InterestService s = new InterestService(ai, mockRepo, Clock.fixed(NOW, ZoneOffset.UTC));
@@ -172,6 +188,13 @@ class InterestServiceTest {
         @Override
         public long countByUser(Long userId, InterestStatus status) {
             return findByUser(userId, status, 0, Integer.MAX_VALUE).size();
+        }
+
+        @Override
+        public List<InterestedJob> findUpcoming(Long userId, LocalDate from, LocalDate to) {
+            return store.stream().filter(j -> j.userId().equals(userId) && j.status() != InterestStatus.APPLIED
+                            && j.deadline() != null && !j.deadline().isBefore(from) && !j.deadline().isAfter(to))
+                    .sorted(Comparator.comparing(InterestedJob::deadline)).toList();
         }
 
         @Override

@@ -25,6 +25,7 @@ dependencies {
     // 인증: JWT 검증은 리소스 서버의 BearerTokenAuthenticationFilter에 맡긴다. 발급도 같은 Nimbus 라이브러리로 한다.
     implementation 'org.springframework.boot:spring-boot-starter-security'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-mail'
 
     // 개발·테스트용 DB. 운영 DB(MySQL 또는 PostgreSQL)가 정해지면 드라이버를 추가한다.
     runtimeOnly 'com.h2database:h2'
