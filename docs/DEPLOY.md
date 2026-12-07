@@ -20,6 +20,18 @@ JVM + PostgreSQL + AI 서버(worker 2개)가 같이 돈다. **메모리 2GB 이�
 EC2 콘솔 → 인스턴스 → 인스턴스 유형에서 확인한다. 바꾸려면 인스턴스 중지 → 작업 → 인스턴스 설정 → 인스턴스 유형 변경 → 시작.
 (중지했다 켜면 공인 IP가 바뀐다. 고정하려면 탄력적 IP(Elastic IP)를 붙인다.)
 
+**디스크는 20GB 이상(권장 30GB).** 기본 8GB는 JDK·Python·PostgreSQL·nginx 이미지와 빌드 중 받는 라이브러리, 스왑 파일로 차서
+`docker compose up --build`가 `No space left on device`로 실패한다(2026-12-08 실제로 겪음). 이미 만든 인스턴스는 끄지 않고 늘린다.
+
+1. EC2 콘솔 → 인스턴스 → **스토리지** 탭 → 볼륨 ID → **작업 → 볼륨 수정** → 크기 `30` → 수정
+2. EC2 안에서(`lsblk`로 디스크 이름 확인, 대부분 `nvme0n1`. `xvda`면 이름만 바꾼다):
+   ```bash
+   sudo growpart /dev/nvme0n1 1
+   sudo resize2fs /dev/nvme0n1p1      # Amazon Linux(xfs)면: sudo xfs_growfs -d /
+   df -h /
+   ```
+3. 실패한 빌드가 남긴 캐시 지우기: `docker builder prune -af`
+
 ### 1-2. 보안 그룹 (인바운드)
 | 포트 | 소스 | 용도 |
 |---|---|---|
