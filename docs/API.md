@@ -331,7 +331,7 @@ fetch("/api/resumes/me", { method: "PUT", body: form, headers: { Authorization: 
 ### 준비 계획 만들기 `POST /api/companies/plans`
 
 Claude를 불러 **20~40초(최대 120초)** 걸린다. 로딩 화면을 띄우고 요청 타임아웃을 120초 이상으로 둔다.
-내 프로필을 쓰고, 올려 둔 내 이력서(`/api/resumes/me`)가 있으면 자동으로 함께 보낸다. 희망 기업 목록에 없는 회사도 된다.
+내 프로필을 쓰고, 올려 둔 내 이력서(`/api/resumes/me`)·포트폴리오(`/api/portfolios/me`)가 있으면 자동으로 함께 보낸다. 희망 기업 목록에 없는 회사도 된다.
 
 ```json
 { "company": "당근" }
@@ -362,3 +362,58 @@ Claude를 불러 **20~40초(최대 120초)** 걸린다. 로딩 화면을 띄우�
 
 최신순. 목록에는 `id, company, readiness, createdAt`만 있고 `plan`은 없다. 상세는 만들기 응답과 같다.
 본인 것만 볼 수 있고, 없거나 남의 것이면 `404 NOT_FOUND`.
+
+## F-05 포트폴리오 피드백
+
+포트폴리오 글과 피드백은 개인정보로 다룬다. 본인 것만 볼 수 있고, 목록에는 근거·제안이 없다.
+
+### 내 포트폴리오 올리기·조회·삭제 `PUT|GET|DELETE /api/portfolios/me`
+
+내 이력서(`/api/resumes/me`)와 같다. `multipart/form-data`, 필드 이름 `file`, PDF·docx·hwp·txt·md / 10MB 이하. 회원당 하나이고 다시 올리면 교체된다. 원본 파일은 저장하지 않는다.
+올려 두면 포트폴리오 피드백과 희망 기업 준비 계획(`/api/companies/plans`)에 자동으로 쓰인다.
+
+응답: `{ "filename", "text", "chars", "truncated", "uploadedAt" }`. 에러는 내 이력서와 같다.
+
+### 포트폴리오 피드백 요청 `POST /api/portfolios/reviews`
+
+인증 필요. Claude를 불러 **수십 초(최대 120초)** 걸린다. 요청 타임아웃을 120초 이상으로 둔다.
+
+```json
+{ "portfolioText": "(선택) 본문", "portfolioUrl": "(선택) https://github.com/아이디/저장소", "jobId": "(선택) jumpit#55644284" }
+```
+
+| 필드 | 규칙 |
+|---|---|
+| `portfolioText` | 선택, 30,000자 이하 |
+| `portfolioUrl` | 선택. **공개 GitHub 주소만**(`https://github.com/아이디/저장소`, `https://github.com/아이디`면 프로필 README). 노션 등은 텍스트로 내보내 `portfolioText`나 파일로 올린다 |
+| `jobId` | 선택. 주면 그 공고 기준으로 평가한다 |
+
+- `portfolioText`·`portfolioUrl`이 **둘 다 비면 올려 둔 내 포트폴리오를 쓴다.** 그것도 없으면 `400`.
+- 둘 다 주면 AI가 합쳐서 본다.
+
+응답 `201 Created`
+
+```json
+{
+  "id": 1, "jobId": null, "jobTitle": null, "company": null, "source": "me/app",
+  "scores": {
+    "projectDescription": { "score": 4, "evidence": "근거" },
+    "techRationale": { "score": 3, "evidence": "근거" },
+    "problemSolving": { "score": 2, "evidence": "근거" },
+    "documentation": { "score": 4, "evidence": "근거" }
+  },
+  "averageScore": 3.3,
+  "strengths": ["..."], "improvements": ["..."],
+  "suggestions": [{ "target": "고칠 부분", "suggestion": "이렇게" }],
+  "createdAt": "2026-12-07T10:53:24Z"
+}
+```
+
+- 점수는 1~5. 항목: 프로젝트 설명, 기술 선택 근거, 문제 해결 경험, 문서화 수준. `averageScore`는 네 항목 평균(소수 첫째 자리)
+- `source`: GitHub 주소로 읽었으면 `"아이디/저장소"`, 아니면 `null`
+
+에러: `400 INVALID_REQUEST`(GitHub가 아닌 주소, 비공개·없는 저장소, README 없음 — `message`를 그대로 보여 주면 된다), `401`, `404 NOT_FOUND`(없는 공고), `502 AI_SERVER_ERROR`
+
+### 피드백 기록 `GET /api/portfolios/reviews?page=0&size=20`, `GET /api/portfolios/reviews/{id}`
+
+최신순. 목록 항목은 `id, jobTitle, company, source, averageScore, createdAt`만 있다. 상세는 요청 응답과 같다. 없거나 남의 것이면 `404`.

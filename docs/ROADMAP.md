@@ -34,13 +34,14 @@
 - [ ] PDF 다운로드 (마크다운 → PDF)
 
 ## 5. F-05 포트폴리오 (portfolio)
-- [ ] `POST /api/portfolios/review`: 텍스트 또는 GitHub 링크 → `reviewPortfolio`
-- [ ] 결과 저장·조회
+- [x] `POST /api/portfolios/reviews`: 텍스트·GitHub 링크·올려 둔 내 포트폴리오 → `reviewPortfolio` (동기 호출, 목표 공고 선택)
+- [x] 내 포트폴리오 파일 업로드(`PUT /api/portfolios/me`, 회원당 하나)
+- [x] 결과 저장·조회(본인만, 목록은 근거·제안 제외)
 
 ## 6. F-07 희망 기업 (company)
 - [x] 희망 기업 저장(회원별, 최대 10개 — 2026-12-07 결정, AI 준비도 API 한도와 같음). 추천·준비도·계획의 AI 프로필에 반영
 - [x] 준비도 조회 → `companyReadiness`, 준비 계획 → `companyPlan`(동기 호출, 결과 저장, 내 이력서 자동 첨부)
-- [ ] 준비 계획에 포트폴리오 첨부 (F-05 후)
+- [x] 준비 계획에 포트폴리오 첨부
 
 ## 7. F-08 관심 공고 (interest)
 - [x] 공고 저장·삭제, 지원 상태 변경(관심 → 준비 중 → 지원 완료), 추천 응답의 `saved`

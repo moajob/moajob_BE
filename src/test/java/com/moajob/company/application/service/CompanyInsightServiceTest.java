@@ -37,12 +37,14 @@ class CompanyInsightServiceTest {
     private final AiProfile profile = new AiProfile("환희", List.of("Java"), 0, List.of(), List.of(), List.of("당근"));
     private final Map<Long, List<String>> wishes = new HashMap<>();
     private final Map<Long, String> resumes = new HashMap<>();
+    private final Map<Long, String> portfolios = new HashMap<>();
     private final AiServerPort ai = mock(AiServerPort.class);
     private final FakePlans plans = new FakePlans();
     private final CompanyInsightService service = new CompanyInsightService(
             userId -> profile,
             userId -> wishes.getOrDefault(userId, List.of()),
             userId -> Optional.ofNullable(resumes.get(userId)),
+            userId -> Optional.ofNullable(portfolios.get(userId)),
             ai, plans, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
@@ -70,9 +72,10 @@ class CompanyInsightServiceTest {
     }
 
     @Test
-    void plan_uses_my_stored_resume_and_is_saved() {
+    void plan_uses_my_stored_resume_and_portfolio_and_is_saved() {
         resumes.put(1L, "내 이력서");
-        given(ai.companyPlan("당근", profile, "내 이력서", null)).willReturn(aiPlan());
+        portfolios.put(1L, "내 포트폴리오");
+        given(ai.companyPlan("당근", profile, "내 이력서", "내 포트폴리오")).willReturn(aiPlan());
 
         CompanyPlan saved = service.createPlan(1L, "  당근 ");
 

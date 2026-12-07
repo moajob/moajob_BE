@@ -3,6 +3,7 @@ package com.moajob.ai.adapter.out;
 import com.moajob.ai.application.port.out.AiCompanyPlan;
 import com.moajob.ai.application.port.out.AiCompanyReadiness;
 import com.moajob.ai.application.port.out.AiExtractedText;
+import com.moajob.ai.application.port.out.AiPortfolioReview;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
@@ -75,14 +76,23 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     @Override
-    public Map<String, Object> reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job) {
+    public AiPortfolioReview reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job) {
         Map<String, Object> body = new HashMap<>();
         body.put("portfolioText", portfolioText == null ? "" : portfolioText);
         body.put("portfolioUrl", portfolioUrl == null ? "" : portfolioUrl);
         if (job != null) {
             body.put("job", job);
         }
-        return post("/ai/portfolio", body);
+        AiPortfolioReview res = callWithUserInput(() -> client.post()
+                .uri("/ai/portfolio")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(AiPortfolioReview.class));
+        if (res == null || res.scores() == null) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
+        }
+        return res;
     }
 
     @Override
@@ -161,15 +171,6 @@ public class AiServerHttpAdapter implements AiServerPort {
             // 본문이 JSON이 아니면 아래 일반 문구로 넘어간다.
         }
         return "AI 서버가 요청을 처리할 수 없습니다.";
-    }
-
-    private Map<String, Object> post(String path, Object body) {
-        return call(() -> client.post()
-                .uri(path)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(MAP));
     }
 
     /** AI 서버의 4xx/5xx와 연결 실패를 모두 AI_SERVER_ERROR(502)로 바꾼다. 응답 메시지는 AI 서버의 {"error": ...}를 그대로 쓴다. */

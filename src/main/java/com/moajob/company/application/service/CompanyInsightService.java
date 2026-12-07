@@ -13,6 +13,7 @@ import com.moajob.company.domain.CompanyPlan;
 import com.moajob.company.domain.WishCompanies;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
+import com.moajob.portfolio.application.port.in.FindMyPortfolioTextUseCase;
 import com.moajob.resume.application.port.in.FindMyResumeTextUseCase;
 import com.moajob.user.application.port.in.GetAiProfileUseCase;
 import java.time.Clock;
@@ -26,17 +27,20 @@ public class CompanyInsightService implements CompanyReadinessUseCase, CompanyPl
     private final GetAiProfileUseCase getAiProfileUseCase;
     private final GetWishCompaniesUseCase getWishCompaniesUseCase;
     private final FindMyResumeTextUseCase findMyResumeTextUseCase;
+    private final FindMyPortfolioTextUseCase findMyPortfolioTextUseCase;
     private final AiServerPort aiServerPort;
     private final CompanyPlanRepositoryPort planRepository;
     private final Clock clock;
 
     public CompanyInsightService(GetAiProfileUseCase getAiProfileUseCase,
                                  GetWishCompaniesUseCase getWishCompaniesUseCase,
-                                 FindMyResumeTextUseCase findMyResumeTextUseCase, AiServerPort aiServerPort,
+                                 FindMyResumeTextUseCase findMyResumeTextUseCase,
+                                 FindMyPortfolioTextUseCase findMyPortfolioTextUseCase, AiServerPort aiServerPort,
                                  CompanyPlanRepositoryPort planRepository, Clock clock) {
         this.getAiProfileUseCase = getAiProfileUseCase;
         this.getWishCompaniesUseCase = getWishCompaniesUseCase;
         this.findMyResumeTextUseCase = findMyResumeTextUseCase;
+        this.findMyPortfolioTextUseCase = findMyPortfolioTextUseCase;
         this.aiServerPort = aiServerPort;
         this.planRepository = planRepository;
         this.clock = clock;
@@ -64,9 +68,9 @@ public class CompanyInsightService implements CompanyReadinessUseCase, CompanyPl
         }
         AiProfile profile = getAiProfileUseCase.getAiProfile(userId);
         String resumeText = findMyResumeTextUseCase.findMyResumeText(userId).orElse(null);
+        String portfolioText = findMyPortfolioTextUseCase.findMyPortfolioText(userId).orElse(null);
 
-        // 포트폴리오(F-05)는 아직 저장하지 않아 보내지 않는다.
-        AiCompanyPlan result = aiServerPort.companyPlan(name, profile, resumeText, null);
+        AiCompanyPlan result = aiServerPort.companyPlan(name, profile, resumeText, portfolioText);
 
         AiCompanyPlan.Plan p = result.plan();
         CompanyPlan.Plan plan = new CompanyPlan.Plan(

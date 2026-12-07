@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * F-07 희망 기업 맞춤 준비 계획. 만들기는 Claude를 불러 20~40초 걸린다(응답 방식 결정 전이라 동기로 기다린다).
- * 올려 둔 내 이력서가 있으면 함께 보낸다.
+ * 올려 둔 내 이력서·포트폴리오가 있으면 함께 보낸다.
  */
 public interface CompanyPlanUseCase {
 

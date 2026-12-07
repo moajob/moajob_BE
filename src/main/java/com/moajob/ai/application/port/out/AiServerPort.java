@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * AI 서버(moajob_AI)를 부르는 출력 포트. 각 도메인의 서비스는 HTTP를 모르고 이 인터페이스만 쓴다.
- * 응답은 AI 서버 명세가 바뀔 수 있어 우선 Map으로 받고, 기능을 구현하면서 record로 바꾼다(recommend는 바꿈).
+ * 응답은 record로 받는다. 공고(getJob)만 /ai/resume 등에 그대로 넘기기 위해 Map으로 둔다.
  */
 public interface AiServerPort {
 
@@ -22,8 +22,11 @@ public interface AiServerPort {
     /** F-04 공고 맞춤 이력서 수정. Claude를 불러 수십 초 걸린다. job은 getJob 결과를 그대로 넣는다. */
     AiTailoredResume tailorResume(Map<String, Object> job, AiProfile profile, String resumeText);
 
-    /** F-05 포트폴리오 피드백. portfolioText와 portfolioUrl 중 하나는 있어야 한다. job은 선택. */
-    Map<String, Object> reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job);
+    /**
+     * F-05 포트폴리오 피드백. Claude를 불러 수십 초 걸린다. portfolioText와 portfolioUrl(공개 GitHub) 중 하나는 있어야 하고,
+     * job(getJob 결과)은 선택. 저장소를 못 읽으면 AI가 400을 주는데 사용자 입력 탓이라 INVALID_REQUEST(400)로 AI 문구를 담아 던진다.
+     */
+    AiPortfolioReview reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job);
 
     /** F-07 희망 기업별 준비도. Claude를 부르지 않아 빠르다. companies는 1~10개. */
     AiCompanyReadiness companyReadiness(List<String> companies, AiProfile profile);

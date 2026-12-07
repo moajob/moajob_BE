@@ -12,6 +12,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.moajob.ai.application.port.out.AiCompanyPlan;
 import com.moajob.ai.application.port.out.AiCompanyReadiness;
 import com.moajob.ai.application.port.out.AiExtractedText;
+import com.moajob.ai.application.port.out.AiPortfolioReview;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiTailoredResume;
@@ -209,6 +210,40 @@ class AiServerHttpAdapterTest {
         assertThatThrownBy(() -> adapter.companyPlan("당근", profile, null, null))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.AI_SERVER_ERROR));
+    }
+
+    @Test
+    void portfolio_review_maps_snake_case_scores_and_omits_job_when_absent() {
+        String json = """
+                {"scores": {"project_description": {"score": 4, "evidence": "a"}, "tech_rationale": {"score": 3, "evidence": "b"},
+                  "problem_solving": {"score": 2, "evidence": "c"}, "documentation": {"score": 4, "evidence": "d"}},
+                 "strengths": ["강점"], "improvements": ["개선"], "suggestions": [{"target": "README", "suggestion": "추가"}],
+                 "source": "me/app"}
+                """;
+        server.expect(requestTo("http://ai.test/ai/portfolio"))
+                .andExpect(jsonPath("$.portfolioUrl").value("https://github.com/me/app"))
+                .andExpect(jsonPath("$.portfolioText").value(""))
+                .andExpect(jsonPath("$.job").doesNotExist())
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        AiPortfolioReview res = adapter.reviewPortfolio(null, "https://github.com/me/app", null);
+
+        assertThat(res.scores().problemSolving().score()).isEqualTo(2);
+        assertThat(res.scores().techRationale().evidence()).isEqualTo("b");
+        assertThat(res.source()).isEqualTo("me/app");
+    }
+
+    @Test
+    void portfolio_unreadable_repo_is_400_with_ai_message() {
+        server.expect(requestTo("http://ai.test/ai/portfolio"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"me/x 저장소나 README를 찾지 못했습니다.\"}"));
+
+        assertThatThrownBy(() -> adapter.reviewPortfolio(null, "https://github.com/me/x", null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.errorCode()).isEqualTo(ErrorCode.INVALID_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo("me/x 저장소나 README를 찾지 못했습니다.");
+                });
     }
 
     @Test
