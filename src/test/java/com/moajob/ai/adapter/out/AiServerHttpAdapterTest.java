@@ -9,6 +9,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import com.moajob.ai.application.port.out.AiCompanyPlan;
+import com.moajob.ai.application.port.out.AiCompanyReadiness;
 import com.moajob.ai.application.port.out.AiExtractedText;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
@@ -149,6 +151,64 @@ class AiServerHttpAdapterTest {
                     assertThat(e.errorCode()).isEqualTo(ErrorCode.INVALID_REQUEST);
                     assertThat(e.getMessage()).isEqualTo("스캔한 PDF는 글자를 읽을 수 없습니다.");
                 });
+    }
+
+    @Test
+    void company_readiness_sends_names_and_parses_cards() {
+        String json = """
+                {"companies": [{"company": "당근", "postingCount": 12, "openPostings": 9, "newPostings": 2,
+                  "readiness": 64, "topSkills": [{"name": "AWS", "count": 8, "ratio": 0.67, "have": true}],
+                  "missingSkills": ["Kotlin"], "sampleJobs": [{"id": "gh#daangn#1", "title": "백엔드", "url": "https://x"}]}]}
+                """;
+        server.expect(requestTo("http://ai.test/ai/companies"))
+                .andExpect(jsonPath("$.companies[0]").value("당근"))
+                .andExpect(jsonPath("$.profile.desired_roles[0]").value("백엔드"))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        AiCompanyReadiness res = adapter.companyReadiness(List.of("당근"), profile);
+
+        assertThat(res.companies().get(0).readiness()).isEqualTo(64);
+        assertThat(res.companies().get(0).topSkills().get(0).ratio()).isEqualTo(0.67);
+        assertThat(res.companies().get(0).sampleJobs().get(0).id()).isEqualTo("gh#daangn#1");
+    }
+
+    @Test
+    void company_plan_parses_plan_and_sends_empty_strings_for_missing_texts() {
+        String json = """
+                {"company": "당근", "readiness": 64, "topSkills": [], "missingSkills": ["Kotlin"], "postingCount": 12,
+                 "plan": {"summary": "요약", "gaps": [{"skill": "Kotlin", "why": "이유", "priority": "high"}],
+                  "learningPlan": [{"title": "Kotlin 기초", "detail": "내용", "weeks": 2}],
+                  "projectIdeas": ["아이디어"], "resumeTips": [], "portfolioTips": []}}
+                """;
+        server.expect(requestTo("http://ai.test/ai/company"))
+                .andExpect(jsonPath("$.company").value("당근"))
+                .andExpect(jsonPath("$.resumeText").value(""))
+                .andExpect(jsonPath("$.portfolioText").value(""))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+
+        AiCompanyPlan res = adapter.companyPlan("당근", profile, null, null);
+
+        assertThat(res.plan().gaps().get(0).priority()).isEqualTo("high");
+        assertThat(res.plan().learningPlan().get(0).weeks()).isEqualTo(2);
+    }
+
+    @Test
+    void company_without_postings_is_400_with_ai_message_but_llm_failure_is_502() {
+        server.expect(requestTo("http://ai.test/ai/company"))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"'없는회사' 회사의 공고가 아직 없습니다.\"}"));
+        server.expect(requestTo("http://ai.test/ai/company"))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY).contentType(MediaType.APPLICATION_JSON)
+                        .body("{\"error\":\"LLM 실패\"}"));
+
+        assertThatThrownBy(() -> adapter.companyPlan("없는회사", profile, null, null))
+                .isInstanceOfSatisfying(BusinessException.class, e -> {
+                    assertThat(e.errorCode()).isEqualTo(ErrorCode.INVALID_REQUEST);
+                    assertThat(e.getMessage()).isEqualTo("'없는회사' 회사의 공고가 아직 없습니다.");
+                });
+        assertThatThrownBy(() -> adapter.companyPlan("당근", profile, null, null))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.AI_SERVER_ERROR));
     }
 
     @Test

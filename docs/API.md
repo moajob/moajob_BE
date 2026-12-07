@@ -288,3 +288,77 @@ fetch("/api/resumes/me", { method: "PUT", body: form, headers: { Authorization: 
 ```json
 { "items": [ /* 저장 응답과 같은 모양 */ ], "page": 0, "size": 20, "totalElements": 1 }
 ```
+
+## F-07 희망 기업
+
+인증 필요. 희망 기업은 맞춤 공고 추천에도 쓰인다(희망 기업 공고가 위로 오고 `wishCompany: true`).
+
+### 희망 기업 목록 `GET /api/companies/wishes`, `PUT /api/companies/wishes`
+
+`PUT`은 목록을 통째로 바꾼다. **적은 순서가 우선순위**다. 빈 배열이면 모두 지운다. 요청과 응답이 같은 모양이다.
+
+```json
+{ "companies": ["당근", "토스"] }
+```
+
+- 최대 10개, 이름 1~50자. 서버가 앞뒤 공백을 지우고 대소문자만 다른 중복은 처음 것만 남긴다. 응답에 정리된 값이 온다.
+- 회사 이름은 공고의 회사 이름과 비교된다. "(주)"와 띄어쓰기는 무시하고, 이름이 포함되면 같은 회사로 본다(예: "쿠팡" → "쿠팡로지스틱스서비스").
+
+에러: `400 INVALID_REQUEST`, `401`
+
+### 희망 기업 준비도 `GET /api/companies/readiness`
+
+대시보드 카드용. 빠르다(1초 안쪽). 희망 기업이 없으면 `{"companies": []}`.
+
+```json
+{
+  "companies": [{
+    "company": "당근", "postingCount": 12, "openPostings": 9, "newPostings": 2, "readiness": 64,
+    "topSkills": [{ "name": "AWS", "count": 8, "ratio": 0.67, "have": true }],
+    "missingSkills": ["Kotlin"],
+    "sampleJobs": [{ "id": "gh#daangn#123", "title": "백엔드 개발자", "url": "https://..." }]
+  }]
+}
+```
+
+- `readiness`: 0~100. 그 회사 공고에서 자주 요구하는 기술(상위 10개)을 요구 빈도로 가중해 내가 가진 비율
+- `postingCount` 수집한 공고 수, `openPostings` 마감 안 된 공고 수, `newPostings` 최근 7일 공고 수. 공고가 없는 회사는 모두 0
+- `topSkills[].ratio`: 그 회사 공고 중 이 기술을 요구한 비율(0~1), `have`: 내 프로필에 있는지
+- `sampleJobs[].url`은 링크로 열 수 없는 값이면 `null`
+
+에러: `401`, `502 AI_SERVER_ERROR`
+
+### 준비 계획 만들기 `POST /api/companies/plans`
+
+Claude를 불러 **20~40초(최대 120초)** 걸린다. 로딩 화면을 띄우고 요청 타임아웃을 120초 이상으로 둔다.
+내 프로필을 쓰고, 올려 둔 내 이력서(`/api/resumes/me`)가 있으면 자동으로 함께 보낸다. 희망 기업 목록에 없는 회사도 된다.
+
+```json
+{ "company": "당근" }
+```
+
+응답 `201 Created`
+
+```json
+{
+  "id": 1, "company": "당근", "readiness": 64,
+  "topSkills": [{ "name": "AWS", "count": 8, "ratio": 0.67, "have": true }],
+  "missingSkills": ["Kotlin"],
+  "plan": {
+    "summary": "한 문단 요약",
+    "gaps": [{ "skill": "Kotlin", "why": "백엔드 공고 대부분에서 요구", "priority": "high" }],
+    "learningPlan": [{ "title": "Kotlin + Spring 기초", "detail": "...", "weeks": 2 }],
+    "projectIdeas": ["..."], "resumeTips": ["..."], "portfolioTips": ["..."]
+  },
+  "createdAt": "2026-12-07T10:48:00Z"
+}
+```
+
+- `gaps[].priority`: `high` / `medium` / `low`
+
+에러: `400 INVALID_REQUEST`(빈 이름, **그 회사 공고가 아직 없음** — `message`를 그대로 보여 주면 된다), `401`, `502 AI_SERVER_ERROR`
+
+### 준비 계획 기록 `GET /api/companies/plans?page=0&size=20`, `GET /api/companies/plans/{id}`
+
+최신순. 목록에는 `id, company, readiness, createdAt`만 있고 `plan`은 없다. 상세는 만들기 응답과 같다.
+본인 것만 볼 수 있고, 없거나 남의 것이면 `404 NOT_FOUND`.

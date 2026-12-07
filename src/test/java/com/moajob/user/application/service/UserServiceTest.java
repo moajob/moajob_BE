@@ -51,7 +51,9 @@ class UserServiceTest {
         };
         AccessTokenPort fakeToken = (userId, issuedAt) ->
                 new AccessTokenPort.IssuedToken("token-for-" + userId, issuedAt.plus(Duration.ofDays(7)));
-        service = new UserService(repository, fakeHash, fakeToken, Clock.fixed(NOW, ZoneOffset.UTC));
+        // 희망 기업은 company 도메인에서 오므로 고정 값으로 대신한다.
+        service = new UserService(repository, fakeHash, fakeToken, userId -> List.of("당근", "토스"),
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -107,7 +109,7 @@ class UserServiceTest {
     }
 
     @Test
-    void ai_profile_has_nickname_and_empty_fields_until_profile_feature_exists() {
+    void ai_profile_of_new_member_has_nickname_empty_profile_and_wish_companies() {
         Long id = service.signUp(new SignUpCommand("환희", "password1!")).userId();
 
         AiProfile profile = service.getAiProfile(id);
@@ -115,7 +117,7 @@ class UserServiceTest {
         assertThat(profile.name()).isEqualTo("환희");
         assertThat(profile.skills()).isEmpty();
         assertThat(profile.years()).isZero();
-        assertThat(profile.wishCompanies()).isEmpty();
+        assertThat(profile.wishCompanies()).containsExactly("당근", "토스");
     }
 
     @Test
@@ -131,6 +133,7 @@ class UserServiceTest {
         assertThat(ai.years()).isEqualTo(2);
         assertThat(ai.desiredRoles()).containsExactly("백엔드");
         assertThat(ai.locations()).containsExactly("서울");
+        assertThat(ai.wishCompanies()).containsExactly("당근", "토스");
     }
 
     private static class FakeUserRepository implements UserRepositoryPort {

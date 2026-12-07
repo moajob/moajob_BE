@@ -1,6 +1,7 @@
 package com.moajob.user.application.service;
 
 import com.moajob.ai.application.port.out.AiProfile;
+import com.moajob.company.application.port.in.GetWishCompaniesUseCase;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import com.moajob.user.application.port.in.GetAiProfileUseCase;
@@ -25,10 +26,13 @@ public class UserService
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordHashPort passwordHashPort;
     private final AccessTokenPort accessTokenPort;
+    private final GetWishCompaniesUseCase getWishCompaniesUseCase;
     private final Clock clock;
 
     public UserService(UserRepositoryPort userRepositoryPort, PasswordHashPort passwordHashPort,
-                       AccessTokenPort accessTokenPort, Clock clock) {
+                       AccessTokenPort accessTokenPort, GetWishCompaniesUseCase getWishCompaniesUseCase,
+                       Clock clock) {
+        this.getWishCompaniesUseCase = getWishCompaniesUseCase;
         this.userRepositoryPort = userRepositoryPort;
         this.passwordHashPort = passwordHashPort;
         this.accessTokenPort = accessTokenPort;
@@ -69,7 +73,7 @@ public class UserService
     @Override
     @Transactional(readOnly = true)
     public AiProfile getAiProfile(Long userId) {
-        return AiProfileMapper.toAiProfile(findUser(userId));
+        return AiProfileMapper.toAiProfile(findUser(userId), getWishCompaniesUseCase.getWishCompanies(userId));
     }
 
     @Override

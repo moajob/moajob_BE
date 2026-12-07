@@ -25,11 +25,14 @@ public interface AiServerPort {
     /** F-05 포트폴리오 피드백. portfolioText와 portfolioUrl 중 하나는 있어야 한다. job은 선택. */
     Map<String, Object> reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job);
 
-    /** F-07 희망 기업별 준비도. 빠르다. */
-    Map<String, Object> companyReadiness(List<String> companies, AiProfile profile);
+    /** F-07 희망 기업별 준비도. Claude를 부르지 않아 빠르다. companies는 1~10개. */
+    AiCompanyReadiness companyReadiness(List<String> companies, AiProfile profile);
 
-    /** F-07 희망 기업 맞춤 준비 계획. 20~40초 걸린다. */
-    Map<String, Object> companyPlan(String company, AiProfile profile, String resumeText, String portfolioText);
+    /**
+     * F-07 희망 기업 맞춤 준비 계획. Claude를 불러 20~40초 걸린다. resumeText·portfolioText는 없으면 null.
+     * 그 회사 공고가 하나도 없으면 AI가 400을 주는데, 이건 사용자가 고른 회사 탓이라 INVALID_REQUEST(400)로 AI 문구를 담아 던진다.
+     */
+    AiCompanyPlan companyPlan(String company, AiProfile profile, String resumeText, String portfolioText);
 
     /**
      * F-01 이력서·포트폴리오 파일에서 텍스트 추출. PDF, docx, hwp, txt, md / 10MB 이하.

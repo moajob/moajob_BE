@@ -1,5 +1,7 @@
 package com.moajob.ai.adapter.out;
 
+import com.moajob.ai.application.port.out.AiCompanyPlan;
+import com.moajob.ai.application.port.out.AiCompanyReadiness;
 import com.moajob.ai.application.port.out.AiExtractedText;
 import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.ai.application.port.out.AiRecommendation;
@@ -84,17 +86,32 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     @Override
-    public Map<String, Object> companyReadiness(List<String> companies, AiProfile profile) {
-        return post("/ai/companies", Map.of("companies", companies, "profile", profile));
+    public AiCompanyReadiness companyReadiness(List<String> companies, AiProfile profile) {
+        AiCompanyReadiness res = call(() -> client.post()
+                .uri("/ai/companies")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("companies", companies, "profile", profile))
+                .retrieve()
+                .body(AiCompanyReadiness.class));
+        return res == null ? new AiCompanyReadiness(List.of()) : res;
     }
 
     @Override
-    public Map<String, Object> companyPlan(String company, AiProfile profile, String resumeText, String portfolioText) {
-        return post("/ai/company", Map.of(
-                "company", company,
-                "profile", profile,
-                "resumeText", resumeText == null ? "" : resumeText,
-                "portfolioText", portfolioText == null ? "" : portfolioText));
+    public AiCompanyPlan companyPlan(String company, AiProfile profile, String resumeText, String portfolioText) {
+        AiCompanyPlan res = callWithUserInput(() -> client.post()
+                .uri("/ai/company")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of(
+                        "company", company,
+                        "profile", profile,
+                        "resumeText", resumeText == null ? "" : resumeText,
+                        "portfolioText", portfolioText == null ? "" : portfolioText))
+                .retrieve()
+                .body(AiCompanyPlan.class));
+        if (res == null || res.plan() == null) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
+        }
+        return res;
     }
 
     @Override
@@ -106,17 +123,25 @@ public class AiServerHttpAdapter implements AiServerPort {
                 return filename;
             }
         });
+        AiExtractedText res = callWithUserInput(() -> client.post()
+                .uri("/ai/extract-text")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(AiExtractedText.class));
+        if (res == null) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
+        }
+        return res;
+    }
+
+    /**
+     * 사용자 입력 때문에 AI가 400을 줄 수 있는 호출(읽을 수 없는 파일, 공고 없는 회사)용.
+     * 400만 INVALID_REQUEST로 AI 안내 문구를 담아 바꾸고, 나머지 실패는 call과 같이 502로 바꾼다.
+     */
+    private <T> T callWithUserInput(java.util.function.Supplier<T> request) {
         try {
-            AiExtractedText res = client.post()
-                    .uri("/ai/extract-text")
-                    .contentType(MediaType.MULTIPART_FORM_DATA)
-                    .body(form)
-                    .retrieve()
-                    .body(AiExtractedText.class);
-            if (res == null) {
-                throw new BusinessException(ErrorCode.AI_SERVER_ERROR, "AI 서버가 빈 응답을 보냈습니다.");
-            }
-            return res;
+            return request.get();
         } catch (HttpClientErrorException.BadRequest e) {
             throw new BusinessException(ErrorCode.INVALID_REQUEST, aiErrorMessage(e), e);
         } catch (RestClientException e) {
@@ -135,7 +160,7 @@ public class AiServerHttpAdapter implements AiServerPort {
         } catch (RuntimeException ignored) {
             // 본문이 JSON이 아니면 아래 일반 문구로 넘어간다.
         }
-        return "파일에서 글을 읽을 수 없습니다.";
+        return "AI 서버가 요청을 처리할 수 없습니다.";
     }
 
     private Map<String, Object> post(String path, Object body) {

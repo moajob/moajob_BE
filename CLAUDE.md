@@ -79,6 +79,7 @@ com.moajob.<domain>/
 - AI 서버는 외부에 열지 않는다. BE만 `moajob.ai.base-url`(기본 `http://127.0.0.1:8000`)로 부른다.
 - 타임아웃: 연결 3초, 읽기 120초. `/ai/resume`, `/ai/portfolio`, `/ai/company`는 수십 초 걸린다. 추천·준비도·텍스트 추출은 빠르다.
 - 모든 AI 실패(4xx·5xx·연결 실패)는 `BusinessException(AI_SERVER_ERROR)`(502)로 바꾼다. AI의 `{"error": ...}` 메시지는 로그와 응답 message에 남긴다.
+  - 예외: 사용자 입력 탓으로 AI가 400을 주는 호출(`/ai/extract-text` 읽을 수 없는 파일, `/ai/company` 공고 없는 회사)은 `INVALID_REQUEST`(400)로 AI 문구를 그대로 전달한다. 사용자가 고칠 수 있는 문제를 서버 장애(502)로 보이지 않게 하려는 것이다. 어댑터의 `callWithUserInput`로만 한다.
 - 프로필은 `AiProfile`(skills, years, desired_roles, locations, wish_companies)로 변환해서 보낸다. 변환은 `user` 도메인의 매퍼가 맡는다.
 - 이력서 수정 결과의 `unverifiedSkills`가 비어 있지 않으면 응답에 그대로 전달한다(FE가 경고를 띄운다). BE가 지우거나 가공하지 않는다.
 - 응답 형식(LLM 동기 대기 / 작업 id 후 조회)은 팀 결정 전이다. 결정되기 전에는 동기 호출로 구현하고, 호출부를 `application/service` 한 곳에 모아 둔다.

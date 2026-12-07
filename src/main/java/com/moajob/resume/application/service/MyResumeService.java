@@ -4,15 +4,17 @@ import com.moajob.ai.application.port.out.AiExtractedText;
 import com.moajob.ai.application.port.out.AiServerPort;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
+import com.moajob.resume.application.port.in.FindMyResumeTextUseCase;
 import com.moajob.resume.application.port.in.MyResumeUseCase;
 import com.moajob.resume.application.port.out.MyResumeRepositoryPort;
 import com.moajob.resume.domain.MyResume;
 import java.time.Clock;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class MyResumeService implements MyResumeUseCase {
+public class MyResumeService implements MyResumeUseCase, FindMyResumeTextUseCase {
 
     private final AiServerPort aiServerPort;
     private final MyResumeRepositoryPort repository;
@@ -43,6 +45,12 @@ public class MyResumeService implements MyResumeUseCase {
     public MyResume get(Long userId) {
         return repository.findByUserId(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "올린 이력서가 없습니다."));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> findMyResumeText(Long userId) {
+        return repository.findByUserId(userId).map(MyResume::text);
     }
 
     @Override
