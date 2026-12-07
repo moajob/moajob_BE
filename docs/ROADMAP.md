@@ -1,0 +1,66 @@
+# BE 작업 목록
+
+상태: `[ ]` 할 일 · `[x]` 완료. 작업을 끝내면 체크하고 같은 PR에 포함한다.
+
+## 0. 뼈대 (이 문서와 함께 제공)
+- [x] Gradle 프로젝트, 패키지 구조, 에러 처리
+- [x] AI 서버 연동 포트·어댑터 + 테스트
+- [x] ArchUnit 의존 방향 테스트
+- [ ] `gradle wrapper`로 `gradlew` 생성 후 커밋, `./gradlew test` 통과 확인
+
+## 1. 기반
+- [ ] 운영 DB 결정 (미정: MySQL / PostgreSQL) 후 드라이버·마이그레이션 도구(Flyway 등) 추가
+- [x] 인증: 회원가입·로그인, JWT 발급·검증, 인증이 필요한 경로 설정, BCrypt
+  - [x] 회원가입 `POST /api/users` (닉네임 + 비밀번호, BCrypt 해시, 닉네임 중복 409)
+  - [x] 로그인 `POST /api/auth/login`: HS256 액세스 토큰 7일, 리프레시 토큰 없음
+  - [x] 가입·로그인·헬스체크 말고는 토큰 필요, `GET /api/users/me`
+- [ ] CORS 설정 (프론트 도메인)
+- [ ] 공통 응답·에러 규약을 FE와 맞춰 `docs/API.md` 작성 (초안 작성, FE 확인 전)
+
+## 2. F-01 회원·내 정보 (user)
+- [ ] 도메인: User, Profile(기술 스택, 경력 연수, 희망 직무·지역·고용 형태, 학력, 프로젝트, 포트폴리오 링크)
+- [ ] 회원가입·로그인·내 프로필 조회·수정 API
+- [ ] 이력서 파일 업로드 → `AiServerPort.extractText` → 텍스트 저장
+- [ ] Profile → `AiProfile` 매퍼
+
+## 3. F-03, F-02 공고 (job)
+- [ ] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출
+- [ ] 공고 상세 조회 (AI의 `GET /jobs/{id}` 중계 또는 DynamoDB 직접 읽기 — 팀 결정 필요)
+
+## 4. F-04 이력서 수정 (resume)
+- [ ] `POST /api/resumes/tailor`: 공고 id + 이력서 텍스트 → `tailorResume`
+- [ ] 결과 저장(수정본, changes, missingRequirements, unverifiedSkills) 및 조회
+- [ ] PDF 다운로드 (마크다운 → PDF)
+
+## 5. F-05 포트폴리오 (portfolio)
+- [ ] `POST /api/portfolios/review`: 텍스트 또는 GitHub 링크 → `reviewPortfolio`
+- [ ] 결과 저장·조회
+
+## 6. F-07 희망 기업 (company)
+- [ ] 희망 기업 저장(회원별, 최대 N개 — N은 기획 확정 필요)
+- [ ] 준비도 조회 → `companyReadiness`, 준비 계획 → `companyPlan`
+
+## 7. F-08 관심 공고 (interest)
+- [ ] 공고 저장·삭제, 지원 상태 변경(관심 → 준비 중 → 지원 완료)
+
+## 8. F-06 마감 알림 (notification)
+- [ ] 알림 채널 결정 (미정: 이메일 / 웹 푸시 / 카카오톡)
+- [ ] 스케줄러: 매일 D-3, D-1 대상 선정 (지원 완료 제외, 상시 채용 제외)
+- [ ] 알림 내용: 공고 요약, 마감일, 이력서 수정 바로가기, 원문 링크
+- [ ] 알림 설정(D-n 변경) API
+
+## 9. 배포
+- [ ] BE Dockerfile, EC2 배포 (AI 서버와 같은 EC2, 8000번 포트는 열지 않음)
+- [ ] EC2 IAM 역할: DynamoDB `moajob-jobs` 읽기
+- [ ] ALB를 쓰면 유휴 제한 시간 120초 이상
+
+## 미정 (환희가 결정, 임의로 정하지 않기)
+- 운영 DB 종류
+- 알림 채널
+- LLM 응답 방식: 120초 동기 대기 / 작업 id 후 조회
+- 공고 상세를 BE가 AI 서버로 중계할지 DynamoDB에서 직접 읽을지
+- 희망 기업 최대 개수(N)
+- Profile 필드 이름 (BE 회원 정보 ↔ AI Profile)
+
+## 제안 (확인 전 구현하지 않음)
+- AI 수집기에 API 호출 실패 재시도 추가 요청 (명세 F-02 예외 항목)

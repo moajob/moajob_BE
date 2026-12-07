@@ -1,0 +1,19 @@
+/.gradle/
+/build/
+# 빌드 산출물은 루트 기준으로만 무시한다. 앵커 없이 out/ 이라 쓰면 adapter/out, port/out 패키지까지 무시된다.
+/out/
+!gradle/wrapper/gradle-wrapper.jar
+
+.idea/
+*.iml
+.vscode/
+
+.env
+.env.*
+application-local.yml
+application-secret.yml
+*.pem
+*.key
+
+.DS_Store
+*.log

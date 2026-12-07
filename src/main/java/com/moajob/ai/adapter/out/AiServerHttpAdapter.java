@@ -1,0 +1,106 @@
+package com.moajob.ai.adapter.out;
+
+import com.moajob.ai.application.port.out.AiProfile;
+import com.moajob.ai.application.port.out.AiServerPort;
+import com.moajob.global.error.BusinessException;
+import com.moajob.global.error.ErrorCode;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+
+@Component
+public class AiServerHttpAdapter implements AiServerPort {
+
+    private static final ParameterizedTypeReference<Map<String, Object>> MAP = new ParameterizedTypeReference<>() {
+    };
+
+    private final RestClient client;
+
+    public AiServerHttpAdapter(RestClient aiRestClient) {
+        this.client = aiRestClient;
+    }
+
+    @Override
+    public Map<String, Object> recommend(AiProfile profile, int limit) {
+        return post("/ai/recommend", Map.of("profile", profile, "limit", limit));
+    }
+
+    @Override
+    public Map<String, Object> tailorResume(Map<String, Object> job, AiProfile profile, String resumeText) {
+        return post("/ai/resume", Map.of("job", job, "profile", profile, "resumeText", resumeText));
+    }
+
+    @Override
+    public Map<String, Object> reviewPortfolio(String portfolioText, String portfolioUrl, Map<String, Object> job) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("portfolioText", portfolioText == null ? "" : portfolioText);
+        body.put("portfolioUrl", portfolioUrl == null ? "" : portfolioUrl);
+        if (job != null) {
+            body.put("job", job);
+        }
+        return post("/ai/portfolio", body);
+    }
+
+    @Override
+    public Map<String, Object> companyReadiness(List<String> companies, AiProfile profile) {
+        return post("/ai/companies", Map.of("companies", companies, "profile", profile));
+    }
+
+    @Override
+    public Map<String, Object> companyPlan(String company, AiProfile profile, String resumeText, String portfolioText) {
+        return post("/ai/company", Map.of(
+                "company", company,
+                "profile", profile,
+                "resumeText", resumeText == null ? "" : resumeText,
+                "portfolioText", portfolioText == null ? "" : portfolioText));
+    }
+
+    @Override
+    public String extractText(String filename, byte[] content) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add("file", new ByteArrayResource(content) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        });
+        Map<String, Object> res = call(() -> client.post()
+                .uri("/ai/extract-text")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(MAP));
+        Object text = res == null ? null : res.get("text");
+        return text == null ? "" : text.toString();
+    }
+
+    private Map<String, Object> post(String path, Object body) {
+        return call(() -> client.post()
+                .uri(path)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(MAP));
+    }
+
+    /** AI 서버의 4xx/5xx와 연결 실패를 모두 AI_SERVER_ERROR(502)로 바꾼다. 응답 메시지는 AI 서버의 {"error": ...}를 그대로 쓴다. */
+    private Map<String, Object> call(java.util.function.Supplier<Map<String, Object>> request) {
+        try {
+            return request.get();
+        } catch (RestClientResponseException e) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR,
+                    "AI 서버 오류(" + e.getStatusCode().value() + "): " + e.getResponseBodyAsString(), e);
+        } catch (RestClientException e) {
+            throw new BusinessException(ErrorCode.AI_SERVER_ERROR, ErrorCode.AI_SERVER_ERROR.defaultMessage(), e);
+        }
+    }
+}
