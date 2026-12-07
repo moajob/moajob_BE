@@ -22,7 +22,8 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 | 401 | `UNAUTHORIZED` | 토큰 없음, 틀림, 만료 |
 | 401 | `INVALID_CREDENTIALS` | 로그인 실패 (닉네임 또는 비밀번호가 틀림. 어느 쪽인지는 알려 주지 않음) |
 | 403 | `FORBIDDEN` | 권한 없음 |
-| 404 | `NOT_FOUND` | 대상 없음 |
+| 404 | `NOT_FOUND` | 대상 없음, 없는 경로 |
+| 405 | `INVALID_REQUEST` | 경로는 있지만 지원하지 않는 메서드 |
 | 409 | `DUPLICATE_NICKNAME` | 이미 쓰는 닉네임으로 가입 |
 | 500 | `INTERNAL_ERROR` | 서버 오류 |
 | 502 | `AI_SERVER_ERROR` | AI 서버 호출 실패 |
@@ -83,3 +84,55 @@ FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에�
 ```
 
 에러: `401 UNAUTHORIZED`, `404 NOT_FOUND`(토큰은 유효하지만 회원이 없어진 경우)
+
+## F-03 공고
+
+### 맞춤 공고 추천 `GET /api/jobs/recommendations`
+
+인증 필요. 로그인 회원의 프로필로 AI 서버가 고른 공고를 적합도 높은 순으로 준다. 희망 기업 공고가 위로 온다.
+필드 이름은 FE `src/api/dto.ts`의 `RecommendationDto`·`JobDto`에 맞췄다.
+
+쿼리
+
+| 이름 | 기본값 | 규칙 |
+|---|---|---|
+| `limit` | 20 | 1~100 |
+
+응답 `200 OK`
+
+```json
+{
+  "baseDate": "2026-12-07T10:23:02Z",
+  "jobs": [
+    {
+      "id": "jumpit#55644284",
+      "company": "당근",
+      "title": "백엔드 개발자",
+      "fitScore": 90,
+      "matchedSkills": ["Java"],
+      "missingSkills": ["Kotlin"],
+      "location": "서울",
+      "career": "신입",
+      "deadline": "2026-12-14T10:09:16Z",
+      "source": "점핏",
+      "sourceUrl": "https://jumpit.example/55644284",
+      "wishCompany": true
+    }
+  ]
+}
+```
+
+| 필드 | 설명 |
+|---|---|
+| `baseDate` | 추천을 계산한 시각(UTC). 공고는 하루 한 번 03:00(KST)에 수집된다 |
+| `id` | 문자열. `#`이 들어 있으니 주소에 넣을 때 인코딩한다(`%23`) |
+| `fitScore` | 0~100 적합도 |
+| `deadline` | 마감 시각(UTC). `null`이면 상시 채용 |
+| `source` | 출처 표시 이름(예: `점핏`, `쿠팡 채용페이지`) |
+| `sourceUrl` | 원문 주소. 링크로 열 수 없는 값이면 `null` |
+| `wishCompany` | 희망 기업 공고면 `true` |
+
+- FE `JobDto`의 `saved`(관심 공고 여부)는 F-08을 만들 때 추가한다. 지금은 내려가지 않는다.
+- 프로필(기술 스택 등)이 아직 없어 적합도가 낮게 나온다. 프로필 기능을 만들면 응답 모양은 그대로이고 값만 정확해진다.
+
+에러: `400 INVALID_REQUEST`(limit 범위·형식), `401 UNAUTHORIZED`, `502 AI_SERVER_ERROR`

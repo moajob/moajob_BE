@@ -5,12 +5,12 @@ import java.util.Map;
 
 /**
  * AI 서버(moajob_AI)를 부르는 출력 포트. 각 도메인의 서비스는 HTTP를 모르고 이 인터페이스만 쓴다.
- * 응답은 AI 서버 명세가 바뀔 수 있어 우선 Map으로 받고, 안정되면 도메인별 record로 바꾼다.
+ * 응답은 AI 서버 명세가 바뀔 수 있어 우선 Map으로 받고, 기능을 구현하면서 record로 바꾼다(recommend는 바꿈).
  */
 public interface AiServerPort {
 
-    /** F-03 맞춤 공고. 빠르다(1초 안쪽). */
-    Map<String, Object> recommend(AiProfile profile, int limit);
+    /** F-03 맞춤 공고. 빠르다(1초 안쪽). limit은 1~200. */
+    AiRecommendation recommend(AiProfile profile, int limit);
 
     /** F-04 공고 맞춤 이력서 수정. 수십 초 걸린다. */
     Map<String, Object> tailorResume(Map<String, Object> job, AiProfile profile, String resumeText);

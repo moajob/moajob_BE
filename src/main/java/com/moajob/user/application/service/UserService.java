@@ -1,7 +1,9 @@
 package com.moajob.user.application.service;
 
+import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
+import com.moajob.user.application.port.in.GetAiProfileUseCase;
 import com.moajob.user.application.port.in.GetMyInfoUseCase;
 import com.moajob.user.application.port.in.LogInUseCase;
 import com.moajob.user.application.port.in.SignUpUseCase;
@@ -15,7 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-public class UserService implements SignUpUseCase, LogInUseCase, GetMyInfoUseCase {
+public class UserService implements SignUpUseCase, LogInUseCase, GetMyInfoUseCase, GetAiProfileUseCase {
 
     private final UserRepositoryPort userRepositoryPort;
     private final PasswordHashPort passwordHashPort;
@@ -57,9 +59,19 @@ public class UserService implements SignUpUseCase, LogInUseCase, GetMyInfoUseCas
     @Override
     @Transactional(readOnly = true)
     public MyInfo getMyInfo(Long userId) {
-        // 토큰은 유효하지만 그 사이 회원이 사라진 경우. 토큰이 만료될 때까지 생길 수 있다.
-        User user = userRepositoryPort.findById(userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "회원을 찾을 수 없습니다."));
+        User user = findUser(userId);
         return new MyInfo(user.id(), user.nickname());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AiProfile getAiProfile(Long userId) {
+        return AiProfileMapper.toAiProfile(findUser(userId));
+    }
+
+    private User findUser(Long userId) {
+        // 토큰은 유효하지만 그 사이 회원이 사라진 경우. 토큰이 만료될 때까지 생길 수 있다.
+        return userRepositoryPort.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "회원을 찾을 수 없습니다."));
     }
 }

@@ -24,7 +24,7 @@
 - [ ] Profile → `AiProfile` 매퍼
 
 ## 3. F-03, F-02 공고 (job)
-- [ ] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출
+- [x] `GET /api/jobs/recommendations`: 프로필로 `AiServerPort.recommend` 호출 (프로필은 닉네임만, 프로필 기능 후 자동 반영)
 - [ ] 공고 상세 조회 (AI의 `GET /jobs/{id}` 중계 또는 DynamoDB 직접 읽기 — 팀 결정 필요)
 
 ## 4. F-04 이력서 수정 (resume)

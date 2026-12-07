@@ -1,6 +1,7 @@
 package com.moajob.ai.adapter.out;
 
 import com.moajob.ai.application.port.out.AiProfile;
+import com.moajob.ai.application.port.out.AiRecommendation;
 import com.moajob.ai.application.port.out.AiServerPort;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
@@ -30,8 +31,14 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     @Override
-    public Map<String, Object> recommend(AiProfile profile, int limit) {
-        return post("/ai/recommend", Map.of("profile", profile, "limit", limit));
+    public AiRecommendation recommend(AiProfile profile, int limit) {
+        AiRecommendation res = call(() -> client.post()
+                .uri("/ai/recommend")
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("profile", profile, "limit", limit))
+                .retrieve()
+                .body(AiRecommendation.class));
+        return res == null ? new AiRecommendation(0, List.of()) : res;
     }
 
     @Override
@@ -93,7 +100,7 @@ public class AiServerHttpAdapter implements AiServerPort {
     }
 
     /** AI 서버의 4xx/5xx와 연결 실패를 모두 AI_SERVER_ERROR(502)로 바꾼다. 응답 메시지는 AI 서버의 {"error": ...}를 그대로 쓴다. */
-    private Map<String, Object> call(java.util.function.Supplier<Map<String, Object>> request) {
+    private <T> T call(java.util.function.Supplier<T> request) {
         try {
             return request.get();
         } catch (RestClientResponseException e) {

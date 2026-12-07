@@ -3,6 +3,7 @@ package com.moajob.user.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.moajob.ai.application.port.out.AiProfile;
 import com.moajob.global.error.BusinessException;
 import com.moajob.global.error.ErrorCode;
 import com.moajob.user.application.port.in.GetMyInfoUseCase.MyInfo;
@@ -101,6 +102,18 @@ class UserServiceTest {
         assertThatThrownBy(() -> service.getMyInfo(999L))
                 .isInstanceOfSatisfying(BusinessException.class,
                         e -> assertThat(e.errorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+    }
+
+    @Test
+    void ai_profile_has_nickname_and_empty_fields_until_profile_feature_exists() {
+        Long id = service.signUp(new SignUpCommand("환희", "password1!")).userId();
+
+        AiProfile profile = service.getAiProfile(id);
+
+        assertThat(profile.name()).isEqualTo("환희");
+        assertThat(profile.skills()).isEmpty();
+        assertThat(profile.years()).isZero();
+        assertThat(profile.wishCompanies()).isEmpty();
     }
 
     private static class FakeUserRepository implements UserRepositoryPort {

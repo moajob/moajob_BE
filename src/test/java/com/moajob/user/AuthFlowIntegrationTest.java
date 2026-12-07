@@ -43,6 +43,22 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void unknown_path_is_404_and_wrong_method_is_405_not_500() throws Exception {
+        String body = "{\"nickname\":\"path-user\",\"password\":\"password1!\"}";
+        mockMvc.perform(post("/api/users").contentType(MediaType.APPLICATION_JSON).content(body));
+        String loginJson = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andReturn().getResponse().getContentAsString();
+        String auth = "Bearer " + objectMapper.readTree(loginJson).get("accessToken").asText();
+
+        mockMvc.perform(get("/api/no-such-path").header("Authorization", auth))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+        mockMvc.perform(post("/api/users/me").header("Authorization", auth))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
+    }
+
+    @Test
     void tampered_token_is_401_in_common_error_shape() throws Exception {
         mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer not.a.valid-token"))
                 .andExpect(status().isUnauthorized())
