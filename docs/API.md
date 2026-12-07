@@ -3,6 +3,59 @@
 FE(moajob_FE)와 맞추는 명세. API를 추가·변경하면 같은 커밋에서 이 문서를 고친다.
 모든 경로와 상태 코드는 코드·테스트와 대조했다(2026-12-07).
 
+## FE 연결 방법
+
+배포에서는 FE와 BE가 **같은 주소**로 나간다. EC2의 nginx가 `/`에는 FE 빌드 파일(`dist`)을, `/api/`는 BE로 넘긴다(`docs/DEPLOY.md`).
+그래서 FE는 API를 **`/api/...` 상대 경로**로 부르고, CORS 설정은 없다.
+
+### 주소 설정 (moajob_FE, 2026-12-07 `feature/job-detail` 기준 확인)
+
+| 파일 | 지금 | 바꿀 값 | 이유 |
+|---|---|---|---|
+| `.env.production` | `VITE_API_URL=` | 그대로(빈 값) | 같은 주소라 상대 경로면 된다 |
+| `.env.development` | `VITE_API_URL=http://localhost:8080` | `VITE_API_URL=` (빈 값) | 5173 → 8080은 다른 출처라 브라우저가 CORS로 막는다. 아래 Vite 프록시를 쓴다 |
+| `vite.config.ts` | | `server.proxy` 추가 (아래) | 개발 때도 배포와 같은 상대 경로로 부르게 |
+| `src/api/client.ts` | `timeout: 60_000` | `timeout: 130_000` | 이력서 수정·포트폴리오 피드백·준비 계획은 최대 120초 |
+| `src/api/*.ts` 경로 | `/recommendations`, `/jobs/{id}`, `/dashboard` | `/api/...` (아래 표) | 지금 경로는 AI 서버(Lambda) 것이다. FE는 BE만 부른다 |
+
+```ts
+// vite.config.ts: 개발 서버(5173)가 /api 요청을 로컬 BE(8080)로 넘긴다
+export default defineConfig({
+  // ...기존 설정
+  server: {
+    proxy: { '/api': 'http://localhost:8080' },
+  },
+})
+```
+
+로컬에서 BE 띄우기: moajob_BE에서 `JWT_SECRET=아무거나32자이상의문자열을넣는다0123456789 ./gradlew bootRun` (DB는 메모리라 재시작하면 비워진다).
+AI 서버가 없으면 AI를 부르는 API(추천, 이력서 수정 등)는 `502 AI_SERVER_ERROR`가 온다. 회원가입·로그인·프로필·관심 공고 목록·알림 설정은 AI 없이 된다.
+
+### FE 경로 → BE API
+
+| FE 지금 | BE | 비고 |
+|---|---|---|
+| `GET /recommendations` | `GET /api/jobs/recommendations` | 로그인 필요. 응답 필드는 `RecommendationDto`에 맞췄다 |
+| `GET /jobs/{id}` | 아직 없음 | BE 작업 예정(ROADMAP 3번). 그전에는 목업 유지 |
+| `GET /dashboard` | 없음 | 대시보드 카드는 BE API를 조합한다: 추천, 준비도(`/api/companies/readiness`), 관심 공고(`/api/interests`). 한 번에 주는 API가 필요하면 BE에 요청 |
+
+### 로그인과 토큰
+
+1. `POST /api/auth/login` → 응답의 `accessToken`을 `localStorage.accessToken`에 저장한다(지금 `client.ts`가 이 이름으로 꺼내 쓴다).
+2. 이후 요청은 `client.ts` 인터셉터가 `Authorization: Bearer ...`를 붙인다.
+3. **401 처리**: 응답 `code`가 `UNAUTHORIZED`면 토큰을 지우고 `/login`으로 보낸다. `INVALID_CREDENTIALS`(로그인 실패)는 로그인 화면에 문구만 보여 준다. 리프레시 토큰은 없다(7일 뒤 다시 로그인).
+
+### FE에 꼭 있어야 하는 화면 주소
+
+마감 알림 메일(F-06)의 버튼이 아래 주소로 연결된다. 메일은 이미 이 주소로 나간다.
+
+| 주소 | 화면 | 지금 FE |
+|---|---|---|
+| `/resumes/tailor?jobId={encodeURIComponent(jobId)}` | 그 공고로 이력서 수정 시작 | **없음.** 지금은 `/resumes/:id`(id=`tailor`)로 잡힌다. `/resumes/tailor` 라우트를 따로 추가한다(정적 경로가 `:id`보다 우선) |
+| `/settings/notifications` | 알림 설정 | 있음(자리만) |
+
+주소를 바꾸고 싶으면 BE에 알려 준다(메일 내용도 같이 바꿔야 한다).
+
 ## 한눈에 보기
 
 | 기능 | 메서드 · 경로 | 인증 | 오래 걸림 |

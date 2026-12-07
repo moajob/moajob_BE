@@ -3,9 +3,9 @@
 ## 1. 시스템 구성
 
 ```
-프론트 (S3 + CloudFront)
-   ↓ HTTPS /api/**
-백엔드 (Spring Boot, EC2)  ──▶ DB (H2 개발 / 운영 미정)
+nginx (EC2, 80번) ── / ──▶ 프론트 정적 파일(React dist)
+   ↓ /api/**
+백엔드 (Spring Boot, 같은 EC2)  ──▶ DB (H2 개발 / PostgreSQL 운영, 같은 EC2 도커)
    ↓ HTTP 내부 호출 (127.0.0.1:8000)
 AI 서버 (FastAPI, 같은 EC2) ──▶ Claude API
    └─ DynamoDB moajob-jobs (공고)
@@ -13,6 +13,7 @@ AI 서버 (FastAPI, 같은 EC2) ──▶ Claude API
 수집기 Lambda moajob-collector ── 매일 03:00(KST) ──▶ DynamoDB moajob-jobs
 ```
 
+- 한 EC2에서 docker compose로 모두 띄운다(`docs/DEPLOY.md`). 밖으로는 nginx의 80번만 연다. FE와 BE가 같은 주소라 CORS가 필요 없다.
 - 공고 데이터는 AI 쪽이 수집해 DynamoDB에 넣는다. BE는 공고를 직접 수집하지 않고 `POST /ai/recommend`와 `GET /jobs/{id}`로 읽는다.
 - 회원·프로필·희망 기업·관심 공고·알림은 BE의 DB가 원본이다.
 

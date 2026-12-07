@@ -8,7 +8,7 @@
 - 역할: 회원·내 정보, 관심 공고, 알림을 직접 처리하고, 공고 분석·추천·이력서 수정·포트폴리오 피드백은 **AI 서버(moajob_AI)** 를 호출해 중계한다.
 - 기획안: 구글 문서 "모아잡 기획안 및 기능 명세서 (초안)". 기능 ID(F-01~F-08)를 코드·커밋·이슈에서 그대로 쓴다.
 - 관련 리포: `moajob/moajob_AI`(AI·수집기, Python), `moajob/moajob_FE`(React). BE의 API 명세는 FE와 맞춰 `docs/`에 둔다.
-- 스택: Java 21, Spring Boot 3.5, Gradle(Groovy), Spring Data JPA, Spring Web `RestClient`. 개발 DB는 H2, 운영 DB는 미정(MySQL 또는 PostgreSQL).
+- 스택: Java 21, Spring Boot 3.5, Gradle(Groovy), Spring Data JPA, Spring Web `RestClient`. 개발·테스트 DB는 H2(PostgreSQL 모드), 운영 DB는 PostgreSQL. 스키마는 Flyway. 배포는 EC2 한 대에 docker compose(`docs/DEPLOY.md`).
 
 ## 2. 명령어
 
@@ -53,6 +53,8 @@ com.moajob.<domain>/
 - 도메인 모델과 JPA 엔티티를 분리한다. 엔티티는 `adapter/out/persistence`에만 두고, 포트 구현체가 도메인 객체와 변환한다.
 - 엔티티는 setter를 열지 않는다. 상태 변경은 도메인 메서드로 한다.
 - 연관관계는 기본 `LAZY`. 도메인 간에는 객체 참조 대신 id로 참조한다.
+- 스키마는 Flyway만 바꾼다. 엔티티를 바꾸면 `src/main/resources/db/migration/V<다음 번호>__<설명>.sql`을 같은 커밋에 추가한다. 이미 커밋한 마이그레이션 파일은 고치지 않는다(운영 DB에 적용된 뒤라 체크섬 오류로 BE가 뜨지 않는다). `ddl-auto`는 `validate`라 마이그레이션을 빠뜨리면 테스트가 깨진다.
+- 마이그레이션 SQL은 H2(PostgreSQL 모드)와 PostgreSQL이 모두 아는 문법으로 쓴다.
 
 ## 4. 코딩 규칙
 
@@ -118,5 +120,5 @@ com.moajob.<domain>/
 - 기획안에 없는 기능을 임의로 추가하지 않는다. 필요해 보이면 `docs/ROADMAP.md`의 "제안"에 적고 환희에게 확인한다.
 - 의존 방향을 우회하려고 `adapter` 클래스를 `application`에서 import하지 않는다.
 - AI 서버의 응답 구조를 추측해서 코딩하지 않는다. `moajob_AI/docs/API.md`를 확인하거나 환희에게 묻는다.
-- 운영 DB 종류, 알림 채널, LLM 응답 방식처럼 `docs/ROADMAP.md`에 "미정"으로 적힌 결정을 혼자 정하지 않는다. 선택지와 추천을 정리해서 묻는다.
+- LLM 응답 방식처럼 `docs/ROADMAP.md`에 "미정"으로 적힌 결정을 혼자 정하지 않는다. 선택지와 추천을 정리해서 묻는다.
 - 테스트가 통과하는지 확인하지 않고 "완료"라고 하지 않는다. 실행하지 못했다면 못 했다고 적는다.

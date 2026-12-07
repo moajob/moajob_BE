@@ -6,15 +6,15 @@
 - [x] Gradle 프로젝트, 패키지 구조, 에러 처리
 - [x] AI 서버 연동 포트·어댑터 + 테스트
 - [x] ArchUnit 의존 방향 테스트
-- [ ] `gradle wrapper`로 `gradlew` 생성 후 커밋, `./gradlew test` 통과 확인
+- [x] `gradle wrapper`로 `gradlew` 생성 후 커밋, `./gradlew test` 통과 확인
 
 ## 1. 기반
-- [ ] 운영 DB 결정 (미정: MySQL / PostgreSQL) 후 드라이버·마이그레이션 도구(Flyway 등) 추가
+- [x] 운영 DB: PostgreSQL 17(도커, 2026-12-07 결정). Flyway 마이그레이션(`db/migration`), 개발·테스트는 H2 PostgreSQL 모드로 같은 마이그레이션 + `ddl-auto: validate`
 - [x] 인증: 회원가입·로그인, JWT 발급·검증, 인증이 필요한 경로 설정, BCrypt
   - [x] 회원가입 `POST /api/users` (닉네임 + 비밀번호, BCrypt 해시, 닉네임 중복 409)
   - [x] 로그인 `POST /api/auth/login`: HS256 액세스 토큰 7일, 리프레시 토큰 없음
   - [x] 가입·로그인·헬스체크 말고는 토큰 필요, `GET /api/users/me`
-- [ ] CORS 설정 (프론트 도메인)
+- [x] ~~CORS 설정~~: 필요 없음. FE를 같은 EC2의 nginx에서 같은 주소로 내보낸다(2026-12-07 결정)
 - [ ] 공통 응답·에러 규약을 FE와 맞춰 `docs/API.md` 작성 (초안 작성, FE 확인 전)
 
 ## 2. F-01 회원·내 정보 (user)
@@ -57,13 +57,14 @@
 - [ ] SES 도메인 인증·SMTP 계정·프로덕션 액세스 요청 후 EC2 환경변수 설정 (`docs/SES.md` 1~5단계)
 
 ## 9. 배포
-- [ ] BE Dockerfile, EC2 배포 (AI 서버와 같은 EC2, 8000번 포트는 열지 않음)
-- [ ] EC2 IAM 역할: DynamoDB `moajob-jobs` 읽기
-- [ ] ALB를 쓰면 유휴 제한 시간 120초 이상
-- [ ] nginx `client_max_body_size 10m`(기본 1MB라 이력서 업로드가 nginx에서 413으로 막힌다), `proxy_read_timeout 130s` 이상
+- [x] BE Dockerfile, `deploy/docker-compose.yml`(nginx·BE·AI·PostgreSQL 한 EC2, 밖으로는 80번만). 순서는 `docs/DEPLOY.md`
+- [x] nginx `client_max_body_size 10m`, `proxy_read_timeout 130s` (`deploy/nginx.conf`)
+- [ ] EC2에서 실제로 띄우기 (`docs/DEPLOY.md` 1~5단계: 인스턴스 크기, 보안 그룹, IAM 역할 + hop limit 2, 도커 설치, `.env`)
+- [ ] EC2 IAM 역할: DynamoDB `moajob-jobs` 읽기 (`docs/DEPLOY.md` 1-3)
+- [ ] HTTPS(도메인 연결 후 Let's Encrypt), DB 백업 자동화
+- ALB는 쓰지 않는다(nginx가 앞단). 쓰게 되면 유휴 제한 시간 120초 이상
 
 ## 미정 (환희가 결정, 임의로 정하지 않기)
-- 운영 DB 종류
 - LLM 응답 방식: 120초 동기 대기 / 작업 id 후 조회
 - Profile 필드 이름 (BE 회원 정보 ↔ AI Profile)
 

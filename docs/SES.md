@@ -45,7 +45,7 @@ SES 콘솔 → **SMTP settings** → **Create SMTP credentials**
 
 ## 5. BE 환경변수
 
-EC2의 BE 실행 환경(나중에 docker-compose의 `env_file` 등)에 넣는다. 저장소에 올리지 않는다.
+EC2의 `~/moajob/moajob_BE/deploy/.env`에 넣고 `docker compose up -d`로 적용한다(`docs/DEPLOY.md` 4단계). 저장소에 올리지 않는다.
 
 ```bash
 SPRING_MAIL_HOST=email-smtp.ap-northeast-2.amazonaws.com
@@ -63,8 +63,8 @@ FRONTEND_BASE_URL=https://<서비스 주소>
 ## 6. 동작 확인
 
 1. 앱에서 알림 설정에 **인증해 둔 본인 주소**를 넣고 켠다(`PUT /api/notifications/settings`). 관심 공고 하나를 저장하고, 그 공고의 마감까지 남은 날을 `daysBefore`에 넣는다.
-2. 오전 9시까지 기다리지 않으려면 발송 주기를 잠깐 바꿔 띄운다: `MOAJOB_NOTIFICATION_CRON='0 */1 * * * *'`(1분마다). 확인 뒤 반드시 이 환경변수를 지운다.
-3. BE 로그에서 `마감 알림 메일 1통 보냄`을 확인하고 메일함(스팸함 포함)을 본다. 같은 알림은 다시 보내지 않으므로 두 번째 실행부터는 `0통`이 정상이다.
+2. 오전 9시까지 기다리지 않으려면 발송 주기를 잠깐 바꿔 띄운다: `deploy/docker-compose.yml`의 be `environment`에 `MOAJOB_NOTIFICATION_CRON: "0 */1 * * * *"`(1분마다)를 넣고 `docker compose up -d be`. 확인 뒤 반드시 지우고 다시 적용한다.
+3. BE 로그(`docker compose logs -f be`)에서 `마감 알림 메일 1통 보냄`을 확인하고 메일함(스팸함 포함)을 본다. 같은 알림은 다시 보내지 않으므로 두 번째 실행부터는 `0통`이 정상이다.
 4. 실패하면 로그의 예외 이름을 본다.
    - `MailAuthenticationException`: SMTP 사용자 이름·비밀번호 또는 리전이 틀림
    - `MailSendException`과 "Email address is not verified": 샌드박스에서 인증하지 않은 주소로 보냄

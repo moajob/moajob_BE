@@ -2,14 +2,19 @@ spring:
   application:
     name: moajob-be
   datasource:
-    # 개발 기본값은 인메모리 H2. 운영 DB는 환경변수로 덮어쓴다.
-    url: ${DB_URL:jdbc:h2:mem:moajob;MODE=MySQL;DB_CLOSE_DELAY=-1}
+    # 개발 기본값은 인메모리 H2(PostgreSQL 모드). 운영은 PostgreSQL을 환경변수로 넣는다
+    # (예: DB_URL=jdbc:postgresql://postgres:5432/moajob).
+    url: ${DB_URL:jdbc:h2:mem:moajob;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:}
   jpa:
     hibernate:
-      ddl-auto: ${JPA_DDL_AUTO:update}   # 운영에서는 validate 로 바꾸고 마이그레이션 도구를 쓴다
+      # 스키마는 Flyway(db/migration)만 만든다. Hibernate는 엔티티와 테이블이 맞는지 검사만 해서,
+      # 엔티티를 바꾸고 마이그레이션을 빠뜨리면 개발·테스트에서 바로 뜨지 않게 한다.
+      ddl-auto: validate
     open-in-view: false
+  flyway:
+    locations: classpath:db/migration
   # 메일 서버 주소·계정은 환경변수 SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD로만 넣는다.
   # host를 여기 빈 값으로 두면 메일 발송기가 빈 주소로 만들어지므로 일부러 적지 않는다(없으면 발송을 건너뛴다).
   mail:
@@ -35,6 +40,11 @@ management:
     web:
       exposure:
         include: health
+  health:
+    mail:
+      # 메일은 하루 한 번 알림에만 쓴다. 메일 서버를 아직 설정하지 않았거나 SES가 잠깐 안 될 때
+      # health가 DOWN(503)이 되면 docker가 BE 전체를 비정상으로 본다. 메일 실패는 발송 로그로 확인한다.
+      enabled: false
 
 # AI 서버(moajob_AI, FastAPI). 같은 EC2의 내부 주소로만 부른다.
 moajob:

@@ -1,5 +1,11 @@
 # 테스트 전용 설정. classpath:/config/application.yml은 main의 application.yml 위에 덮어써진다.
 # 아래 키는 테스트에서만 쓰는 가짜 값이다. 실제 키는 환경변수 JWT_SECRET으로만 넣는다.
+spring:
+  test:
+    database:
+      # @DataJpaTest가 DB를 기본 H2로 바꾸지 않고 main 설정(PostgreSQL 모드 H2 + Flyway + validate)을 그대로 쓰게 한다.
+      # 그래야 영속성 테스트가 운영과 같은 마이그레이션으로 만든 테이블에서 돈다.
+      replace: none
 moajob:
   jwt:
     secret: test-only-secret-key-not-for-production-0123456789
