@@ -30,6 +30,8 @@ services:
     environment:
       TABLE_NAME: moajob-jobs
       AWS_REGION: ${AI_AWS_REGION:-ap-southeast-2}
+      # AI 이미지의 boto3는 AWS_REGION을 읽지 않아 NoRegionError가 났다(2026-12-09). boto3가 읽는 이름으로도 넘긴다.
+      AWS_DEFAULT_REGION: ${AI_AWS_REGION:-ap-southeast-2}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?deploy/.env에 ANTHROPIC_API_KEY를 넣으세요}
     # DynamoDB 권한은 EC2 IAM 역할에서 받는다. 컨테이너 안에서 역할을 받으려면
     # EC2 메타데이터 hop limit이 2 이상이어야 한다(docs/DEPLOY.md 1단계).
