@@ -117,6 +117,7 @@ cd ~/moajob/moajob_FE
 docker run --rm -v "$PWD":/app -w /app node:22 sh -c "npm ci && npm run build"
 ```
 FE가 아직 없으면 이 단계를 건너뛴다(화면은 404, `/api`는 동작).
+nginx가 이미 떠 있는 상태에서 빌드했다면 `docker compose restart nginx`를 해야 새 화면이 보인다.
 
 ## 4. 환경변수
 
@@ -157,7 +158,7 @@ docker compose exec ai python -c "import boto3; print(boto3.client('sts').get_ca
 | 로그 보기 | `docker compose logs -f be` (ai, nginx, postgres도 같음) |
 | BE 코드 갱신 | `git -C .. pull && docker compose up -d --build be` |
 | AI 코드 갱신 | `git -C ../../moajob_AI pull && docker compose up -d --build ai` |
-| FE 갱신 | FE `git pull` → 3단계 빌드 (nginx 재시작 필요 없음) |
+| FE 갱신 | FE `git pull` → 3단계 빌드 → `docker compose restart nginx` (빌드가 `dist`를 지우고 새로 만들어서, 재시작하지 않으면 nginx가 지워진 옛 폴더를 계속 본다) |
 | `.env` 바꾼 뒤 적용 | `docker compose up -d` |
 | 전체 중지 | `docker compose down` (**`-v`를 붙이면 DB가 지워진다**) |
 | DB 백업 | `docker compose exec -T postgres pg_dump -U moajob moajob > ~/backup-$(date +%F).sql` |
