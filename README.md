@@ -29,14 +29,14 @@
 
 ---
 
-## 👥 팀
+## 👤 개발자
 
-| BE | AI | FE |
-|:---:|:---:|:---:|
-| <img width="110px" src="https://github.com/hwannn123.png" /> | <img width="110px" src="https://github.com/hangyeol2021.png" /> | <img width="110px" src="https://github.com/tjwnsdnjs3.png" /> |
-| 김환희 | 김한결 | |
-| [@hwannn123](https://github.com/hwannn123) | [@hangyeol2021](https://github.com/hangyeol2021) | [@tjwnsdnjs3](https://github.com/tjwnsdnjs3) |
-| 백엔드 설계 · 구현 · 배포 | 공고 수집 · 분석, LLM | 웹 화면 |
+| BE |
+|:---:|
+| <img width="110px" src="https://github.com/hwannn123.png" /> |
+| 김환희 |
+| [@hwannn123](https://github.com/hwannn123) |
+| 백엔드 설계 · 구현 · 테스트 · 배포 |
 
 **개발 기간:** 2026.11 ~ 2026.12
 
